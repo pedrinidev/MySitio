@@ -96,7 +96,8 @@ Astro consulta la API pública de Django **durante el build en CI** y genera HTM
 
 - Home (`/es/`, `/en/`)
 - Cada proyecto (`/es/proyectos/[slug]`, `/en/projects/[slug]`)
-- Cada post del blog, en ambos idiomas
+- Cada post del blog, en ambos idiomas *(el blog dejó de enlazarse y de generarse: ver ADR-017.
+  El modelo, la API y el componente siguen intactos)*
 - Listados, categorías, tags, sobre mí, contacto
 
 Resultado: el visitante recibe HTML ya renderizado. Google indexa todo. **Si Django se cae, el sitio sigue en pie** — solo dejan de responder las partes vivas.
@@ -128,6 +129,12 @@ Admin de Django  →  señal post_save  →  POST a GitHub API
 ```
 
 Publicar un post cuesta ~2 minutos hasta estar visible. A cambio: cero RAM extra, SEO perfecto y resiliencia total.
+
+Disparan la reconstrucción los **proyectos** y **posts** publicados y **cualquier cambio de un juego**
+(incluido desactivarlo o sacarlo del listado: el menú y la rejilla son HTML estático). Las
+puntuaciones no la disparan. El **perfil** tampoco: tras editarlo, la reconstrucción se lanza a mano
+(`gh workflow run content-rebuild.yml`). Con `REBUILD_WEBHOOK_ENABLED=0` en producción, nada dispara
+nada y siempre es a mano.
 
 > ⚠️ **Dependencia de arranque:** el build de Astro en CI necesita que la API de producción esté accesible. En el primer despliegue hay que levantar `api` **antes** de construir `web`. El cliente de API debe **fallar ruidosamente** si no obtiene datos — un build exitoso con contenido vacío es peor que un build roto.
 
@@ -243,6 +250,43 @@ apps/web/src/
 - Objetivo de rendimiento: **LCP < 1.5 s, CLS < 0.05**, ≤ 120 KB de JS comprimido en la home.
 
 **Three.js queda fuera del MVP.** Añade ~150 KB comprimidos y compite directamente con el objetivo de LCP. Se reevalúa en la fase de optimización, y solo con carga diferida y bajo demanda.
+
+---
+
+## 8.1 Sitios incrustados (ManiType)
+
+Un juego de tipo `site` no se juega aquí: es otro producto, con su servidor, sus cuentas y su
+ranking, que se muestra **a pantalla completa** dentro de esta página (ADR-018). ManiType es el caso:
+la plataforma y sus tres juegos.
+
+```
+pedrinidev.com/es/juegos/<slug>            manitype.pedrinidev.com
+┌──────────────────────────────────┐        ┌──────────────────────────┐
+│ GameDetail (layout `bare`)       │ iframe │ ManiType (SPA)           │
+│  · Volver / Abrir aparte         │───────▶│  · su menú, cuentas,     │
+│  · escucha `embed:route`         │◀───────│    ranking, carreras     │
+└──────────────────────────────────┘ aviso  └──────────────────────────┘
+   CSP: frame-src manitype.…                  CSP: frame-ancestors pedrinidev.com
+```
+
+**Dos mitades de un mismo acuerdo.** Este sitio declara `frame-src https://manitype.pedrinidev.com`
+(nginx, `security_headers.conf`) y ManiType declara `frame-ancestors` con este origen
+(`FRAME_ANCESTORS`). Falta cualquiera y el navegador bloquea el marco. `astro dev` no aplica las
+cabeceras de nginx: esto solo se prueba con la compilación servida con ellas (ver `docs/qa.md`).
+
+**Agrupación por datos.** `Game.parent` y `Game.listed` (ADR-019): la barra dibuja un submenú por
+cada juego con hijos y la rejilla muestra los listados. Todo sale de `GET /games/`.
+
+**Dirección sincronizada.** La barra del navegador es la de esta página; el marco navega por su
+cuenta y no se le puede leer la dirección entre orígenes. ManiType avisa de cada pantalla por
+`postMessage` (`embed:route`) y esta página lo refleja con `replaceState`; al recargar, al abrir un
+enlace o al cambiar solo el ancla, lleva el marco a la ruta del ancla, validada contra el origen
+incrustado (ADR-021, `lib/embed.ts`).
+
+**Mismas puntuaciones.** Los juegos de ManiType no mandan nada a esta API: el ranking que se ve
+dentro del marco es el suyo. Las cookies viajan porque los dos dominios son el **mismo sitio**
+(`pedrinidev.com`): `SameSite=Strict` funciona dentro del marco. Con otro dominio, Safari las
+bloquearía.
 
 ---
 

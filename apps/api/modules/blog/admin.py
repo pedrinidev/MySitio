@@ -44,7 +44,7 @@ class PostAdmin(TimeStampedAdminMixin, admin.ModelAdmin):
             {
                 "fields": ("status", "published_at", "slug", "category", "tags"),
                 "description": (
-                    "Una fecha futura con estado «publicado» programa la " "salida del post."
+                    "Una fecha futura con estado «publicado» programa la salida del post."
                 ),
             },
         ),

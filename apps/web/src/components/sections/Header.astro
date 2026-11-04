@@ -1,5 +1,6 @@
 ---
 import LogoMark from '../ui/LogoMark.astro';
+import { getGames } from '../../lib/api';
 import { useTranslations, alternateLanguage, ROUTES, localePath } from '../../lib/i18n';
 import type { Language } from '../../lib/types';
 
@@ -17,13 +18,33 @@ const current = Astro.url.pathname;
 const links = [
   { href: localePath(lang), label: t.nav.home },
   { href: localePath(lang, r.projects), label: t.nav.projects },
-  { href: localePath(lang, r.blog), label: t.nav.blog },
   { href: localePath(lang, r.games), label: t.nav.games },
   { href: localePath(lang, r.about), label: t.nav.about },
 ];
 
 const isActive = (href: string) =>
   href === localePath(lang) ? current === href : current.startsWith(href);
+
+/* ── Plataformas con juegos propios ──────────────────────────────────
+   Un sitio propio que trae sus propios juegos se lleva una entrada al final
+   de la barra, con los suyos colgando debajo. Hoy es solo ManiType.
+
+   Se construye desde los datos, no a mano: añadirle un cuarto juego es un
+   registro en el administrador y no un despliegue. El coste es que la
+   cabecera pasa a depender de la API — pero la rejilla de Juegos ya dependía
+   de ella, así que no hay un modo de fallo nuevo: si la API no responde, la
+   generación se detiene en vez de publicar un sitio incompleto. */
+const games = await getGames(lang);
+const gamesBase = localePath(lang, r.games);
+const gamePath = (slug: string) => `${gamesBase}/${slug}`;
+
+const platforms = games
+  .filter((game) => game.parent === null)
+  .map((platform) => ({
+    platform,
+    children: games.filter((game) => game.parent === platform.slug),
+  }))
+  .filter((group) => group.children.length > 0);
 ---
 
 <header class="site-header">
@@ -44,6 +65,65 @@ const isActive = (href: string) =>
             </li>
           ))
         }
+
+        {
+          /* Submenú con <details>, no con JavaScript.
+             Se abre al pulsar —que es como lo pidió— y funciona sin
+             guion alguno: el teclado y los lectores de pantalla ya saben
+             qué es un <summary>, y replicarlo con `aria-expanded` a mano
+             sería más código para hacer lo mismo peor. En la barra ancha
+             se despliega flotando; en el panel estrecho, como acordeón.
+
+             Si la página actual es de esta plataforma, nace abierto. */
+        }
+        {
+          platforms.map(({ platform, children }) => {
+            const activo =
+              current.startsWith(gamePath(platform.slug)) ||
+              children.some((child) => current.startsWith(gamePath(child.slug)));
+            return (
+              <li class="nav-group">
+                <details class="nav-details" open={activo}>
+                  <summary class:list={['nav-link', 'nav-summary', { active: activo }]}>
+                    {platform.name}
+                    <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 9.5l6 6 6-6"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </summary>
+
+                  <ul class="submenu">
+                    <li>
+                      <a href={gamePath(platform.slug)} class="submenu-link submenu-whole">
+                        {t.games.open} {platform.name}
+                      </a>
+                    </li>
+                    {children.map((child) => (
+                      <li>
+                        <a
+                          href={gamePath(child.slug)}
+                          class:list={[
+                            'submenu-link',
+                            { active: current.startsWith(gamePath(child.slug)) },
+                          ]}
+                        >
+                          {child.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            );
+          })
+        }
+
         <li class="nav-contact">
           <a href={localePath(lang, r.contact)} class="nav-link">{t.nav.contact}</a>
         </li>
@@ -57,13 +137,15 @@ const isActive = (href: string) =>
 
            Visible dice «EN»/«ES»; el nombre accesible conserva la frase
            entera, porque dos letras sueltas no le dicen nada a quien
-           navega con lector de pantalla. -->
+           navega con lector de pantalla. Y EMPIEZA por lo visible: quien usa
+           control por voz dice lo que ve («pulsa ES»), y si el nombre no lo
+           contiene el control no aparece (WCAG 2.5.3, lo marcó axe). -->
       <a
         href={alternatePath}
         class="lang-switch"
         hreflang={other}
         lang={other}
-        aria-label={t.common.switchTo}
+        aria-label={`${t.common.switchToShort} · ${t.common.switchTo}`}
       >
         {t.common.switchToShort}
       </a>
@@ -198,6 +280,35 @@ const isActive = (href: string) =>
       if ((event.target as HTMLElement).closest('a')) setOpen(false);
     });
   }
+
+  /* ── Submenú de plataforma ───────────────────────────────────
+     El <details> ya se abre y se cierra solo, y sin este guion sigue
+     funcionando. Esto añade lo único que un panel FLOTANTE necesita y el
+     elemento no trae de fábrica: cerrarse al pulsar fuera y con Escape.
+
+     Por debajo de 900 px el submenú es un acordeón dentro del panel del
+     menú, y ahí quedarse abierto es el comportamiento correcto: cerrarlo
+     al tocar al lado le quitaría al dedo el sitio donde iba. */
+  const esFlotante = () => window.matchMedia('(min-width: 900px)').matches;
+  const abiertos = () => document.querySelectorAll<HTMLDetailsElement>('details.nav-details[open]');
+
+  document.addEventListener('click', (event) => {
+    if (!esFlotante()) return;
+    const destino = event.target as Node;
+    for (const detalle of abiertos()) {
+      if (!detalle.contains(destino)) detalle.open = false;
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    for (const detalle of abiertos()) {
+      detalle.open = false;
+      // El foco vuelve al resumen: si se queda en un enlace que acaba de
+      // desaparecer, el siguiente tabulador empieza desde el principio.
+      detalle.querySelector<HTMLElement>('summary')?.focus();
+    }
+  });
 </script>
 
 <style>
@@ -243,6 +354,7 @@ const isActive = (href: string) =>
   }
 
   .nav-link {
+    position: relative;
     font-size: 0.875rem;
     color: var(--color-text-muted);
     transition: color 0.2s var(--ease-out-soft);
@@ -250,6 +362,117 @@ const isActive = (href: string) =>
   .nav-link:hover,
   .nav-link.active {
     color: var(--color-text);
+  }
+
+  /* Subrayado que crece desde la izquierda. Se anima `scaleX` y no `width`
+     para que el navegador no recalcule la disposición en cada fotograma. */
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.3rem;
+    height: 1px;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.32s var(--ease-out-soft);
+  }
+  .nav-link:hover::after,
+  .nav-link.active::after {
+    transform: scaleX(1);
+  }
+  /* En el panel móvil los enlaces se apilan y el subrayado sobra. */
+  @media (max-width: 859px) {
+    .nav-link::after {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link::after {
+      transition: none;
+    }
+  }
+
+  /* ── Submenú de plataforma ─────────────────────────────────────────
+     Un <details> estilado. El triángulo que pone el navegador se quita y
+     lo sustituye un galón que gira: el triángulo nativo desentona con el
+     resto de la barra y no se puede estilar igual en todos. */
+  .nav-group {
+    position: relative;
+  }
+  .nav-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .nav-summary::-webkit-details-marker {
+    display: none;
+  }
+  .nav-chevron {
+    width: 0.8rem;
+    height: 0.8rem;
+    transition: transform 0.26s var(--ease-out-soft);
+  }
+  .nav-details[open] .nav-chevron {
+    transform: rotate(180deg);
+  }
+
+  .submenu {
+    position: absolute;
+    top: calc(100% + 0.9rem);
+    left: 50%;
+    translate: -50% 0;
+    z-index: 2;
+    min-width: 14rem;
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lift);
+  }
+  .submenu-link {
+    display: block;
+    padding: 0.5rem 0.65rem;
+    border-radius: calc(var(--radius-md) - 0.35rem);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+    transition:
+      color 0.2s var(--ease-out-soft),
+      background 0.2s var(--ease-out-soft);
+  }
+  .submenu-link:hover,
+  .submenu-link.active {
+    color: var(--color-text);
+    background: var(--color-surface-alt);
+  }
+  /* La plataforma entera va primero y separada de sus juegos: son dos
+     destinos de distinto tamaño y mezclarlos los hace parecer hermanos. */
+  .submenu-whole {
+    font-weight: 500;
+    color: var(--color-text);
+  }
+  .submenu > li:first-child {
+    margin-bottom: 0.3rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-details[open] .submenu {
+      animation: submenu-in 0.22s var(--ease-out-soft);
+    }
+  }
+  @keyframes submenu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.35rem);
+    }
   }
 
   .header-actions {
@@ -321,14 +544,14 @@ const isActive = (href: string) =>
     min-height: 2.25rem;
     padding: 0 1rem;
     border-radius: 999px;
-    background: var(--color-accent);
+    background: var(--color-accent-fill);
     color: #fff;
     font-size: 0.8125rem;
     font-weight: 500;
     transition: background 0.2s var(--ease-out-soft);
   }
   .cta-small:hover {
-    background: var(--color-accent-hover);
+    background: var(--color-accent-fill-hover);
   }
 
   /* El botón solo tiene sentido cuando hay algo que plegar: aparece cuando
@@ -430,6 +653,21 @@ const isActive = (href: string) =>
     .site-nav {
       order: 3;
       width: 100%;
+      /* El panel vive dentro de una cabecera `sticky`: si mide más que la
+         pantalla, lo que sobra por abajo NO se alcanza desplazando la
+         página, porque la cabecera se desplaza con ella. Pasó de verdad con
+         el submenú de ManiType abierto en un teléfono apaisado (844×390):
+         «Contacto» quedaba a 495 px en una ventana de 390.
+
+         Así el panel nunca pasa del alto disponible y, si hace falta, se
+         desplaza solo. 3,75 rem es la fila de la marca, medida: 60 px en
+         todos los anchos por debajo de 900. `dvh` y no `vh` para que la
+         barra del navegador móvil no se coma el final; `vh` queda delante
+         como respaldo para quien no lo entienda. */
+      max-height: calc(100vh - 3.75rem);
+      max-height: calc(100dvh - 3.75rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .nav-list {
       flex-direction: column;
@@ -443,6 +681,38 @@ const isActive = (href: string) =>
       display: flex;
       align-items: center;
       font-size: 1rem;
+    }
+
+    /* El submenú deja de flotar y se convierte en acordeón: un panel
+       desplegable dentro de otro panel desplegable queda fuera de la
+       pantalla en un teléfono. Aquí empuja la lista hacia abajo, que es
+       lo que se espera de un acordeón. */
+    .nav-summary {
+      justify-content: space-between;
+      width: 100%;
+    }
+    .submenu {
+      position: static;
+      translate: none;
+      min-width: 0;
+      padding: 0 0 0.35rem 0.75rem;
+      background: none;
+      border: 0;
+      border-left: 1px solid var(--color-line);
+      border-radius: 0;
+      box-shadow: none;
+      margin-left: 0.25rem;
+    }
+    .submenu-link {
+      min-height: 2.5rem;
+      display: flex;
+      align-items: center;
+      font-size: 0.9375rem;
+    }
+    .submenu > li:first-child {
+      border-bottom: 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
     }
 
     /* Con JavaScript: plegado tras el botón. */

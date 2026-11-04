@@ -26,6 +26,7 @@ export default function ProjectCard({ project, basePath, clone = false }: Props)
       <a
         href={`${basePath}/${project.slug}`}
         className="card-link"
+        data-spotlight
         tabIndex={clone ? -1 : undefined}
       >
         {project.cover_url ? (

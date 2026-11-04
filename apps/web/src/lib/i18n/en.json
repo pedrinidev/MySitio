@@ -12,12 +12,12 @@
   },
   "hero": {
     "scrollHint": "Scroll to explore",
-    "viewProjects": "View projects",
-    "downloadCv": "Download CV"
+    "viewProjects": "See projects",
+    "talk": "Get in touch"
   },
   "projects": {
     "title": "Projects",
-    "subtitle": "Things I built end to end — not course exercises.",
+    "subtitle": "Everything I built, from the idea through to production.",
     "filterAll": "All",
     "filterBy": "Filter by technology",
     "viewCase": "Read the full case",
@@ -54,7 +54,7 @@
   },
   "games": {
     "title": "Games",
-    "subtitle": "Because a portfolio can be fun too.",
+    "subtitle": "Some were built to try out an idea; others are part of a whole platform. They all play right here.",
     "backToList": "Back to games",
     "play": "Play",
     "playAgain": "Play again",
@@ -81,7 +81,9 @@
       "instructions": "Arrows or WASD to move. On mobile, swipe.",
       "gameOver": "Game over",
       "pause": "Paused"
-    }
+    },
+    "openApart": "Open in a new tab",
+    "open": "Open"
   },
   "metrics": {
     "title": "The server, live",
@@ -100,7 +102,7 @@
   },
   "contact": {
     "title": "Let's talk",
-    "subtitle": "An internship, a project or a question? Write to me.",
+    "subtitle": "Got a project in mind? Write to me.",
     "name": "Name",
     "email": "Email",
     "subject": "Subject",
@@ -112,14 +114,13 @@
     "required": "This field is required",
     "invalidEmail": "Enter a valid email address",
     "tooShort": "Too short",
-    "availability": "Availability"
+    "availability": "Status"
   },
   "about": {
     "title": "About me",
     "skills": "Stack",
     "experience": "Experience",
-    "current": "Present",
-    "downloadCv": "Download CV as PDF"
+    "current": "Present"
   },
   "footer": {
     "builtWith": "Built with Astro and Django. Deployed with Docker and GitHub Actions.",

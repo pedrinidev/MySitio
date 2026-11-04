@@ -46,13 +46,13 @@
    sobre negro: invisible, y con él la única señal de qué filtro está
    puesto. El acento funciona en los dos temas. */
 .chip.is-active {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-fill);
   color: #fff;
 }
 .chip.is-active:hover {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+  background: var(--color-accent-fill-hover);
+  border-color: var(--color-accent-fill-hover);
   color: #fff;
 }
 .chip.is-active .count {
@@ -101,7 +101,7 @@
   padding-inline: 1.5rem;
   border: none;
   border-radius: 999px;
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: #fff;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -109,7 +109,7 @@
   transition: background 0.2s var(--ease-out-soft);
 }
 .submit:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  background: var(--color-accent-fill-hover);
 }
 .submit:disabled {
   opacity: 0.5;
@@ -229,6 +229,7 @@
 }
 
 .card-link {
+  position: relative;
   display: block;
   height: 100%;
   border: 1px solid var(--color-line);
@@ -237,11 +238,57 @@
   background: var(--color-surface);
   transition:
     transform 0.4s var(--ease-out-soft),
+    border-color 0.4s var(--ease-out-soft),
     box-shadow 0.4s var(--ease-out-soft);
 }
 .card-link:hover {
   transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--color-accent) 34%, var(--color-line));
   box-shadow: var(--shadow-lift);
+}
+
+/* Foco que sigue al cursor.
+   Las coordenadas llegan desde initSpotlight() en dos variables CSS. Sin
+   JavaScript, sin puntero fino o con «menos movimiento» activado, nunca se
+   fijan: el degradado se queda en su posición por defecto y en opacidad 0,
+   así que la tarjeta se comporta exactamente como antes. */
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s var(--ease-out-soft);
+  background: radial-gradient(
+    38rem circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-accent) 13%, transparent),
+    transparent 42%
+  );
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-link:hover::after {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-link::after {
+    display: none;
+  }
+}
+
+/* La portada se acerca un punto al pasar por encima. Es `scale`, que la GPU
+   resuelve sola: no recalcula la disposición de nada. */
+.card-link .cover {
+  transition: transform 0.7s var(--ease-out-soft);
+}
+.card-link:hover .cover {
+  transform: scale(1.045);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-link:hover .cover {
+    transform: none;
+  }
 }
 
 .cover {

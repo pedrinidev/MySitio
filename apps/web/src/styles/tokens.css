@@ -50,14 +50,21 @@
 
   --color-text: #16181d;
   --color-text-muted: #61646e;
-  --color-text-faint: #8f939d;
+  --color-text-faint: #6d717b;
 
   --color-line: #e3e4e9;
   --color-line-strong: #cdcfd6;
 
-  --color-accent: #0071e3;
+  --color-accent: #006ee0;
   --color-accent-hover: #0058b4;
   --color-accent-soft: #e8f1fd;
+  /* Fondo de acento con TEXTO BLANCO encima: botones, chip activo, enlace de
+     salto, selección. Va aparte de `--color-accent` porque en oscuro no
+     pueden ser el mismo azul: el brillante (#2997ff) se lee bien como texto
+     sobre fondo oscuro, pero con texto blanco encima se queda en 3,01:1
+     (WCAG AA pide 4,5). En claro sí coinciden. Ver ADR-022. */
+  --color-accent-fill: var(--color-accent);
+  --color-accent-fill-hover: var(--color-accent-hover);
 
   --color-success: #16a34a;
   --color-warning: #ca8a04;
@@ -111,12 +118,14 @@
     --color-surface-sunken: #16181d;
     --color-text: #f2f3f5;
     --color-text-muted: #a1a5af;
-    --color-text-faint: #6c707a;
+    --color-text-faint: #787c86;
     --color-line: #23252c;
     --color-line-strong: #33363f;
     --color-accent: #2997ff;
     --color-accent-hover: #5cb0ff;
     --color-accent-soft: #0d2136;
+    --color-accent-fill: #0870d4;
+    --color-accent-fill-hover: #0767c7;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
     --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.5), 0 20px 48px rgb(0 0 0 / 0.45);
     color-scheme: dark;
@@ -129,12 +138,14 @@
   --color-surface-sunken: #16181d;
   --color-text: #f2f3f5;
   --color-text-muted: #a1a5af;
-  --color-text-faint: #6c707a;
+  --color-text-faint: #787c86;
   --color-line: #23252c;
   --color-line-strong: #33363f;
   --color-accent: #2997ff;
   --color-accent-hover: #5cb0ff;
   --color-accent-soft: #0d2136;
+  --color-accent-fill: #0870d4;
+  --color-accent-fill-hover: #0767c7;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
   --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.5), 0 20px 48px rgb(0 0 0 / 0.45);
   color-scheme: dark;
@@ -177,7 +188,7 @@ body {
 }
 
 ::selection {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: #fff;
 }
 
@@ -269,7 +280,7 @@ main > *:first-child > .section:first-child {
   left: 1rem;
   z-index: 100;
   padding: 0.75rem 1.25rem;
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: #fff;
   border-radius: var(--radius-sm);
   transition: top 0.2s var(--ease-out-soft);

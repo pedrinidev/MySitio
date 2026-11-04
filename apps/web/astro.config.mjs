@@ -38,6 +38,13 @@ export default defineConfig({
   // LinkedIn o WhatsApp se rompe por una barra de más o de menos.
   trailingSlash: 'ignore',
 
+  // Sin la barra de herramientas de desarrollo. Es una píldora fija abajo en
+  // el centro, solo en `astro dev`, y en las páginas de un sitio incrustado
+  // a pantalla completa (ManiType) quedaba ENCIMA de su contenido: tapaba
+  // las teclas G, H y J del teclado guía de las lecciones. Revisar el sitio
+  // en local tiene que parecerse a revisarlo en producción.
+  devToolbar: { enabled: false },
+
   image: { responsiveStyles: true },
 
   prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },

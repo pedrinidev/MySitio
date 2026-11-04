@@ -156,3 +156,44 @@ def test_las_claves_desconocidas_no_entran_en_la_base(api_client, arcade):
     )
 
     assert Score.objects.get().meta == {"best_combo": 3}
+
+
+def test_unlisted_game_is_still_served(api_client, quiz):
+    """Lo contrario de `enabled=False`: sigue en la respuesta, no en la rejilla.
+
+    La barra de menús necesita ver la plataforma para dibujar su submenú, y
+    la rejilla la descarta leyendo `listed`. Si el servidor la filtrara, el
+    menú se quedaría sin su propio título.
+    """
+    Game.objects.create(
+        slug="plataforma",
+        kind=GameKind.SITE,
+        name_es="Plataforma",
+        description_es="x",
+        embed_url="https://ejemplo.test",
+        listed=False,
+    )
+    juegos = {g["slug"]: g for g in api_client.get(reverse("v1:game-list")).json()}
+    assert juegos["plataforma"]["listed"] is False
+
+
+def test_child_game_reports_its_platform_by_slug(api_client, quiz):
+    padre = Game.objects.create(
+        slug="plataforma",
+        kind=GameKind.SITE,
+        name_es="Plataforma",
+        description_es="x",
+        embed_url="https://ejemplo.test",
+        listed=False,
+    )
+    Game.objects.create(
+        slug="hijo",
+        kind=GameKind.SITE,
+        name_es="Hijo",
+        description_es="x",
+        embed_url="https://ejemplo.test/games/hijo",
+        parent=padre,
+    )
+    juegos = {g["slug"]: g for g in api_client.get(reverse("v1:game-list")).json()}
+    assert juegos["hijo"]["parent"] == "plataforma"
+    assert juegos["plataforma"]["parent"] is None

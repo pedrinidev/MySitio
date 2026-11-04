@@ -114,12 +114,28 @@ export interface Profile {
 
 export interface Game {
   slug: string;
-  kind: 'quiz' | 'arcade';
+  /**
+   * `site` no se juega aquí: es un proyecto con su propio servidor, que se
+   * abre a pantalla completa. No envía puntuaciones a esta API.
+   */
+  kind: 'quiz' | 'arcade' | 'site';
   name: string;
   description: string;
   icon: string;
   repo_url: string;
+  /** Solo en los de tipo `site`: la dirección que se incrusta. */
+  embed_url: string;
   cover_url: string | null;
+  /**
+   * El slug de la plataforma que aloja a este juego, si pertenece a una.
+   * Los hermanos se agrupan en un submenú de la barra de navegación.
+   */
+  parent: string | null;
+  /**
+   * Si es `false`, el juego conserva su página pero no sale en la rejilla.
+   * Es el caso de una plataforma que ya tiene su propia entrada en el menú.
+   */
+  listed: boolean;
 }
 
 export interface QuizOption {

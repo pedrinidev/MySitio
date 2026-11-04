@@ -20,12 +20,12 @@ const primarySkills = profile.skill_groups
 ---
 
 <section class="hero" data-hero>
-  <div class="hero-glow" data-parallax="0.12" aria-hidden="true"></div>
+  <div class="hero-glow" data-glow data-parallax="0.12" aria-hidden="true"></div>
 
   <div class="container-content hero-inner">
     <p class="hero-role" data-hero-item>{profile.role}</p>
 
-    <h1 class="hero-title" data-hero-item>{profile.headline}</h1>
+    <h1 class="hero-title" data-hero-item data-hero-title>{profile.headline}</h1>
 
     <p class="hero-location" data-hero-item>
       <span class="dot-live" aria-hidden="true"></span>
@@ -34,13 +34,7 @@ const primarySkills = profile.skill_groups
 
     <div class="hero-actions" data-hero-item>
       <a href={localePath(lang, r.projects)} class="btn-primary">{t.hero.viewProjects}</a>
-      {
-        profile.cv_url && (
-          <a href={profile.cv_url} class="btn-ghost" download>
-            {t.hero.downloadCv}
-          </a>
-        )
-      }
+      <a href={localePath(lang, r.contact)} class="btn-ghost">{t.hero.talk}</a>
     </div>
 
     {
@@ -73,8 +67,12 @@ const primarySkills = profile.skill_groups
     position: absolute;
     inset: -20% -10% auto;
     height: 70%;
+    /* Posición del resplandor. El puntero la mueve desde JavaScript; sin JS
+       se queda centrada arriba, exactamente como estaba antes. */
+    --glow-x: 50%;
+    --glow-y: 0%;
     background: radial-gradient(
-      ellipse at 50% 0%,
+      ellipse at var(--glow-x) var(--glow-y),
       color-mix(in srgb, var(--color-accent) 16%, transparent),
       transparent 65%
     );
@@ -155,11 +153,11 @@ const primarySkills = profile.skill_groups
   }
 
   .btn-primary {
-    background: var(--color-accent);
+    background: var(--color-accent-fill);
     color: #fff;
   }
   .btn-primary:hover {
-    background: var(--color-accent-hover);
+    background: var(--color-accent-fill-hover);
     transform: translateY(-1px);
   }
 

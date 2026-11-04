@@ -13,11 +13,11 @@
   "hero": {
     "scrollHint": "Desplazate para ver más",
     "viewProjects": "Ver proyectos",
-    "downloadCv": "Descargar CV"
+    "talk": "Escribime"
   },
   "projects": {
     "title": "Proyectos",
-    "subtitle": "Cosas que construí de principio a fin, no ejercicios de curso.",
+    "subtitle": "Todo lo que construí, de la idea hasta producción.",
     "filterAll": "Todos",
     "filterBy": "Filtrar por tecnología",
     "viewCase": "Ver el caso completo",
@@ -54,7 +54,7 @@
   },
   "games": {
     "title": "Juegos",
-    "subtitle": "Porque un portafolio también puede ser divertido.",
+    "subtitle": "Algunos los hice para probar una idea; otros son parte de una plataforma entera. Todos se juegan acá mismo.",
     "backToList": "Volver a juegos",
     "play": "Jugar",
     "playAgain": "Jugar otra vez",
@@ -81,7 +81,9 @@
       "instructions": "Flechas o WASD para moverte. En móvil, deslizá.",
       "gameOver": "Fin de la partida",
       "pause": "Pausa"
-    }
+    },
+    "openApart": "Abrir aparte",
+    "open": "Abrir"
   },
   "metrics": {
     "title": "El servidor, en vivo",
@@ -100,7 +102,7 @@
   },
   "contact": {
     "title": "Hablemos",
-    "subtitle": "¿Una pasantía, un proyecto o una consulta? Escribime.",
+    "subtitle": "¿Tenés un proyecto en mente? Escribime.",
     "name": "Nombre",
     "email": "Correo",
     "subject": "Asunto",
@@ -112,14 +114,13 @@
     "required": "Este campo es obligatorio",
     "invalidEmail": "Escribí un correo válido",
     "tooShort": "Muy corto",
-    "availability": "Disponibilidad"
+    "availability": "Estado"
   },
   "about": {
     "title": "Sobre mí",
     "skills": "Stack",
     "experience": "Experiencia",
-    "current": "Actualidad",
-    "downloadCv": "Descargar CV en PDF"
+    "current": "Actualidad"
   },
   "footer": {
     "builtWith": "Construido con Astro y Django. Desplegado con Docker y GitHub Actions.",

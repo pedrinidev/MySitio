@@ -26,7 +26,7 @@ def _get_enabled_game(slug: str) -> Game:
 class GameListView(LanguageMixin, generics.ListAPIView):
     serializer_class = GameSerializer
     pagination_class = None
-    queryset = Game.objects.filter(enabled=True).order_by("order")
+    queryset = Game.objects.filter(enabled=True).select_related("parent").order_by("order")
 
 
 class QuizQuestionListView(LanguageMixin, generics.ListAPIView):

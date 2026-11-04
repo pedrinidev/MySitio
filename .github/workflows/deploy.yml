@@ -255,6 +255,14 @@ jobs:
 
             docker compose -f compose.prod.yml pull web
 
+            # Antes de sustituir Nginx se prueba la configuración NUEVA con los
+            # volúmenes reales (certificados incluidos). Si falla —un
+            # certificado que aún no existe, un error de sintaxis—, el script
+            # se detiene aquí y el contenedor ANTERIOR sigue sirviendo: un
+            # despliegue fallido en vez de un sitio caído. `run` no publica
+            # los puertos 80/443, así que no choca con el Nginx en marcha.
+            docker compose -f compose.prod.yml run --rm --no-deps -T web nginx -t
+
             # --no-deps es OBLIGATORIO aquí, no una optimización.
             #
             # `web` declara depends_on: api, así que sin esto `up -d web`

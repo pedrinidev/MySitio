@@ -80,6 +80,20 @@ Solo se exponen posts con `status=published` y `published_at <= ahora`. Los borr
 | `POST` | `/games/{slug}/scores/` | 20/h | requiere token válido y de un solo uso |
 | `GET` | `/games/{slug}/scores/?limit=10` | 60/min | ranking |
 
+**Tres tipos de juego.** `kind` vale `quiz`, `arcade` o `site`. Los dos primeros se juegan dentro del
+sitio y mandan puntuación aquí. `site` es un proyecto aparte, con su propio servidor y su propio
+ranking: `GET /games/` devuelve su `embed_url` y el frontend lo abre a pantalla completa. Un juego
+`site` **nunca** envía puntuaciones a esta API.
+
+**`parent` y `listed`.** Cada juego trae además `parent` —el slug de la plataforma que lo aloja, o
+`null`— y `listed`, que dice si le toca salir en la rejilla de Juegos.
+
+`GET /games/` devuelve **todos** los juegos activos, listados o no: la misma respuesta alimenta la
+rejilla (que filtra por `listed`) y la barra de menús (que agrupa por `parent` y necesita ver también
+la plataforma, que no se lista). Filtrar `listed` en el servidor obligaría a pedir dos veces lo mismo
+para pintar una cabecera. Para esconder un juego de la API entera está `enabled`, que es otra cosa.
+Ver ADR-019.
+
 **Corrección del quiz en el servidor.** El cliente envía las respuestas elegidas; el servidor calcula la
 puntuación. Enviar `is_correct` al navegador sería regalar las respuestas en el DevTools.
 

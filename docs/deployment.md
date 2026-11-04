@@ -503,3 +503,210 @@ sudo dmesg | grep -i "killed process"    # ¿actuó el OOM killer?
 Si el OOM killer mató a Gunicorn de forma recurrente, no lo maquilles
 reiniciando: revisá si `--workers 2` sigue siendo apropiado o si algo nuevo
 está consumiendo memoria que antes no existía.
+
+---
+
+## 11. ManiType en el mismo droplet
+
+ManiType se sirve desde `manitype.pedrinidev.com` y el portafolio lo incrusta
+a pantalla completa (ver ADR-018). Es un segundo producto en el mismo
+servidor, así que el orden importa.
+
+### 11.1 Antes de nada: más memoria
+
+El droplet de 512 MB **no da para los dos** con margen. Medido:
+
+| | Reposo | Pico |
+|---|---|---|
+| Portafolio (producción, métricas de 24 h, con el sistema) | ~290 MB | 324 MB |
+| ManiType con sus topes (app + Postgres) | 57 MB | 106 MB |
+| **Total** | **~350 MB** | **~430 MB** |
+
+El pico de ManiType es con carga extrema: 25 clientes simultáneos, ~6.800
+peticiones por segundo, sin un error. En 512 MB (458 utilizables) ese pico deja
+menos de 30 MB, y un despliegue —descargar imágenes, migrar— necesita más. En
+1 GB (~960 utilizables) queda por debajo del 45 %.
+
+**Los topes de ManiType importan tanto como la ampliación.** Sin ellos, la
+misma carga ocupaba 294 MB: Node dimensiona su montón según la memoria que ve
+la máquina y retiene basura en vez de recogerla, y Postgres reserva 128 MB de
+caché que su base de unos pocos MB no necesita. Con `NODE_OPTIONS`,
+`shared_buffers=64MB` y los límites de su `docker-compose.yml`, usa un tercio
+con el mismo rendimiento (ver `infra/compose.prod.yml` de ManiType), y si algo
+se desbocara el sistema mataría a ManiType y no a Django.
+
+En el panel de DigitalOcean: *Droplet → Resize → 1 GB*. Requiere apagar la
+máquina unos minutos. **Elegí el redimensionado que solo cambia CPU y RAM**,
+no el que agranda el disco: ese último es irreversible.
+
+```bash
+free -h        # comprobar después del arranque
+```
+
+### 11.2 Cómo se despliega: con push, cada uno el suyo
+
+```
+push a MySite  ──▶ CI ─▶ imágenes en GHCR ─▶ droplet /srv/mysite    (pedrinidev.com)
+push a ManiType ─▶ CI ─▶ imagen en GHCR   ─▶ droplet /srv/manitype  (manitype.pedrinidev.com)
+```
+
+El droplet **no construye nada**: descarga imágenes ya publicadas. Cada
+proyecto se despliega cuando cambia, y ninguno depende de que el otro esté
+arriba (ADR-023):
+
+- ManiType **no publica puertos**. Se une a la red del portafolio
+  (`mysite_internal`) y solo el Nginx del portafolio llega a él. Postgres queda
+  en una red propia.
+- El bloque de `manitype.pedrinidev.com` vive en `infra/nginx/site.conf` de
+  este repo y resuelve a ManiType **en cada petición**: con ManiType caído,
+  Nginx arranca igual y solo ese dominio da 502.
+- Antes de sustituir Nginx, el despliegue prueba la configuración nueva con
+  `nginx -t` y los certificados reales. Si falla, se detiene y el contenedor
+  anterior sigue sirviendo.
+
+### 11.3 Preparación única
+
+Una sola vez, en este orden.
+
+**1. Droplet a 1 GB** (11.1).
+
+**2. DNS.** Registro A `manitype` → IP del droplet. Comprobar antes de seguir:
+
+```bash
+dig +short manitype.pedrinidev.com     # debe dar la IP del droplet
+```
+
+**3. Certificado, ANTES de desplegar el bloque de Nginx que lo usa.** El
+servidor por defecto del puerto 80 ya atiende el reto de cualquier dominio,
+así que funciona con el Nginx que está corriendo ahora:
+
+```bash
+cd /srv/mysite
+docker compose -f compose.prod.yml --profile certbot run --rm certbot \
+  certonly --webroot -w /var/www/certbot -d manitype.pedrinidev.com
+```
+
+La renovación ya está cubierta: el cron de `droplet-setup.sh` hace
+`certbot renew`, que renueva todos los certificados del volumen.
+
+**4. Carpeta de ManiType en el droplet.** Desde tu máquina, con el repo de
+ManiType:
+
+```bash
+ssh <usuario>@<droplet> 'sudo mkdir -p /srv/manitype && sudo chown $USER /srv/manitype'
+scp infra/compose.prod.yml <usuario>@<droplet>:/srv/manitype/compose.prod.yml
+```
+
+Y en el droplet, su `.env` (permisos 600):
+
+```bash
+cd /srv/manitype && umask 077 && cat > .env <<'EOF'
+POSTGRES_PASSWORD=<larga y aleatoria: openssl rand -hex 24>
+FRAME_ANCESTORS=https://pedrinidev.com,https://www.pedrinidev.com
+SEED_ADMIN_USERNAME=<tu usuario de admin>
+SEED_ADMIN_EMAIL=<tu correo>
+SEED_ADMIN_PASSWORD=<larga, distinta de la de desarrollo>
+EOF
+```
+
+`MANITYPE_IMAGE` no se escribe a mano: la añade cada despliegue.
+
+**Los dos orígenes, con y sin `www`.** El sitio responde en los dos —hay
+registro DNS para `www` y Django acepta ambos en `DJANGO_ALLOWED_HOSTS` y
+`DJANGO_CSRF_TRUSTED_ORIGINS`— y `www` no redirige. Con uno solo, quien entrara
+por el otro vería el marco bloqueado. ManiType valida la lista al arrancar:
+solo orígenes completos, y en producción solo `https`.
+
+**5. Secretos en el repo de ManiType** (*Settings → Secrets and variables →
+Actions*): `DROPLET_HOST`, `DROPLET_USER` y `DROPLET_SSH_KEY`, con los mismos
+valores que ya tiene este repo.
+
+### 11.4 Primer despliegue
+
+1. **Push de ManiType** a `main`. Su *workflow* pasa la calidad, construye la
+   imagen, la publica y despliega.
+
+   La **primera vez** el último paso falla: GHCR crea el paquete como
+   **privado** y el droplet no puede descargarlo. En GitHub: tu perfil →
+   *Packages* → `manitype` → *Package settings* → *Change visibility* →
+   **Public**, y *Re-run failed jobs*. Igual que las imágenes del portafolio:
+   el repo es público y la imagen no lleva secretos (`.dockerignore` excluye
+   `.env`).
+
+2. **Push de este repo.** CI, API (migraciones `0004` y `0005`) y sitio; Nginx
+   ya con el bloque de `manitype`. El `nginx -t` previo confirma que el
+   certificado del paso 3 está.
+
+3. **Cargar el contenido.** El despliegue migra pero **no carga contenido**, y
+   casi todo lo de esta versión vive en la base: el texto de estudio, ManiType
+   y sus tres juegos, la retirada de la pasantía. Hasta este paso, el sitio
+   publicado tiene el código nuevo con los datos viejos.
+
+   ```bash
+   cd /srv/mysite
+   docker compose -f compose.prod.yml exec -T api python manage.py seed_content
+   ```
+
+   `MANITYPE_URL` no hace falta: su valor por defecto es el de producción.
+   **Atención:** la carga sobrescribe los campos que ella misma gestiona —perfil,
+   proyectos, juegos— con los del repositorio. Si editaste alguno en el Admin
+   de producción, vuelve al del repositorio. De la experiencia borra **solo**
+   la pasantía.
+
+4. **Reconstruir el sitio.** Si el webhook está activo, la carga ya lo
+   disparó. Si corre con `REBUILD_WEBHOOK_ENABLED=0`:
+
+   ```bash
+   gh workflow run content-rebuild.yml
+   ```
+
+5. **Comprobar** (11.6).
+
+### 11.5 Desde entonces: solo push
+
+- Push a este repo → se despliega el portafolio.
+- Push al repo de ManiType → se despliega ManiType.
+
+Si una versión del portafolio vuelve a cambiar **contenido sembrado**, se
+repiten los pasos 3 y 4 de 11.4.
+
+### 11.6 Comprobación
+
+```bash
+# ManiType se deja enmarcar por los dos orígenes (ruta profunda, no solo la raíz)
+curl -sI https://manitype.pedrinidev.com/games/typing-rally | grep -io "frame-ancestors[^;]*"
+#   frame-ancestors 'self' https://pedrinidev.com https://www.pedrinidev.com
+curl -sI https://manitype.pedrinidev.com/games/typing-rally | grep -ci "x-frame-options"   # 0
+
+# El portafolio acepta mostrarlo
+curl -sI https://pedrinidev.com/es/juegos/manitype/ | grep -io "frame-src[^;]*"
+#   frame-src https://manitype.pedrinidev.com
+
+# El contenido nuevo está publicado
+curl -s https://pedrinidev.com/es/ | grep -c "Estudio de desarrollo"     # ≥ 1
+curl -s https://pedrinidev.com/es/ | grep -c "nav-summary"               # ≥ 1: menú de ManiType
+curl -s https://pedrinidev.com/es/sobre-mi/ | grep -c "Pasante"          # 0
+curl -s https://pedrinidev.com/es/juegos/ | grep -o 'class="card"' | wc -l   # 5
+
+# ManiType no está expuesto fuera de Nginx
+curl -s -m 5 http://<IP del droplet>:3000/ ; echo $?     # debe fallar (sin puerto publicado)
+
+# Memoria: topes aplicados y margen
+docker stats --no-stream      # manitype-app ≤ 256 MiB, manitype-db ≤ 160 MiB
+free -h
+```
+
+Y en un navegador —Safari incluido—: abrir un juego de ManiType desde el
+portafolio, pulsar una tecla sin hacer clic, navegar por su menú, recargar y
+entrar también por `www.pedrinidev.com`.
+
+### 11.7 Volver atrás
+
+ManiType: en `/srv/manitype/.env`, cambiar `MANITYPE_IMAGE` por la versión
+anterior (las etiquetas están en GHCR) y:
+
+```bash
+cd /srv/manitype && docker compose -f compose.prod.yml up -d
+```
+
+El portafolio: ver «Revertir un despliegue» en la sección 9.

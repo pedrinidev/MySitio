@@ -10,10 +10,29 @@ class GameSerializer(serializers.ModelSerializer):
     name = TranslatedField()
     description = TranslatedField()
     cover_url = AbsoluteImageField("cover")
+    # El slug del padre, no su objeto anidado: el menú solo necesita saber a
+    # quién pertenece cada juego, y anidar duplicaría la plataforma entera en
+    # cada hijo.
+    parent = serializers.SlugRelatedField(slug_field="slug", read_only=True)
 
     class Meta:
         model = Game
-        fields = ("slug", "kind", "name", "description", "icon", "repo_url", "cover_url")
+        # `listed` viaja al cliente en vez de filtrarse aquí: la misma
+        # respuesta sirve para la rejilla —que solo dibuja los listados— y
+        # para la barra de menús, que necesita ver también la plataforma que
+        # no se lista. Filtrar en el servidor obligaría a dos peticiones.
+        fields = (
+            "slug",
+            "kind",
+            "name",
+            "description",
+            "icon",
+            "repo_url",
+            "embed_url",
+            "cover_url",
+            "parent",
+            "listed",
+        )
 
 
 class QuizOptionSerializer(serializers.ModelSerializer):

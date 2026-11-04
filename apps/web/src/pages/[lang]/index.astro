@@ -11,8 +11,8 @@ import Hero from '../../components/sections/Hero.astro';
 import SectionHeading from '../../components/ui/SectionHeading.astro';
 import MetricsDashboard from '../../components/islands/MetricsDashboard';
 import ProjectRail from '../../components/islands/ProjectRail';
-import { getProfile, getProjects, getPosts } from '../../lib/api';
-import { useTranslations, ROUTES, localePath, LANGUAGES, formatDate } from '../../lib/i18n';
+import { getProfile, getProjects } from '../../lib/api';
+import { useTranslations, ROUTES, localePath, LANGUAGES } from '../../lib/i18n';
 import type { Language } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -24,18 +24,13 @@ const t = useTranslations(lang);
 const r = ROUTES[lang];
 const other: Language = lang === 'es' ? 'en' : 'es';
 
-const [profile, projects, posts] = await Promise.all([
-  getProfile(lang),
-  getProjects(lang),
-  getPosts(lang),
-]);
+const [profile, projects] = await Promise.all([getProfile(lang), getProjects(lang)]);
 
 // El carril del inicio enseña una SELECCIÓN, no el catálogo: para eso está
 // la página de Proyectos. Si no hay destacados marcados cae a los primeros,
 // para que la portada nunca quede sin nada que mostrar.
 const destacados = projects.filter((project) => project.featured);
 const featured = (destacados.length > 0 ? destacados : projects).slice(0, 6);
-const latestPosts = posts.slice(0, 3);
 ---
 
 <BaseLayout
@@ -83,31 +78,6 @@ const latestPosts = posts.slice(0, 3);
     </div>
   </section>
 
-  {
-    latestPosts.length > 0 && (
-      <section class="section container-content">
-        <SectionHeading eyebrow={t.nav.blog} title={t.blog.title} subtitle={t.blog.subtitle} />
-        <ul class="post-list">
-          {latestPosts.map((post, index) => (
-            <li data-reveal data-reveal-delay={index * 0.06}>
-              <a href={`${localePath(lang, r.blog)}/${post.slug}`} class="post-row">
-                <span class="post-category">{post.category.name}</span>
-                <span class="post-title">{post.title}</span>
-                <span class="post-meta">
-                  {formatDate(post.published_at, lang)} · {post.reading_minutes}{' '}
-                  {t.blog.readingTime}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <a href={localePath(lang, r.blog)} class="section-link">
-          {t.blog.title} →
-        </a>
-      </section>
-    )
-  }
-
   <section class="section container-content">
     <div class="cta-block" data-reveal>
       <h2>{t.contact.title}</h2>
@@ -128,37 +98,6 @@ const latestPosts = posts.slice(0, 3);
   .metrics-section {
     background: var(--color-surface-alt);
     border-block: 1px solid var(--color-line);
-  }
-
-  .post-list {
-    list-style: none;
-    border-top: 1px solid var(--color-line);
-  }
-  .post-row {
-    display: grid;
-    gap: 0.35rem;
-    padding-block: 1.5rem;
-    border-bottom: 1px solid var(--color-line);
-    transition: padding-inline 0.3s var(--ease-out-soft);
-  }
-  .post-row:hover {
-    padding-inline: 0.75rem;
-  }
-  .post-category {
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-accent);
-  }
-  .post-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    text-wrap: balance;
-  }
-  .post-meta {
-    font-size: 0.8125rem;
-    color: var(--color-text-faint);
   }
 
   .cta-block {
@@ -184,16 +123,8 @@ const latestPosts = posts.slice(0, 3);
     min-height: 2.75rem;
     padding-inline: 1.75rem;
     border-radius: 999px;
-    background: var(--color-accent);
+    background: var(--color-accent-fill);
     color: #fff;
     font-weight: 500;
-  }
-
-  @media (min-width: 720px) {
-    .post-row {
-      grid-template-columns: 9rem 1fr auto;
-      align-items: baseline;
-      gap: 1.5rem;
-    }
   }
 </style>

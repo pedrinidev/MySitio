@@ -23,9 +23,26 @@ interface Props {
   image?: string | null;
   /** Marca la página como artículo para Open Graph. */
   article?: { publishedAt: string; tags: string[] } | null;
+  /**
+   * Oculta cabecera y pie, dejando solo el contenido.
+   *
+   * Existe para una sola cosa: las páginas que incrustan un sitio entero.
+   * Ese sitio trae su propia cabecera y su propio menú, y apilar dos deja al
+   * visitante con dos navegaciones compitiendo. Todo lo demás del layout
+   * —idioma, metadatos, tema, datos estructurados— se conserva igual.
+   */
+  bare?: boolean;
 }
 
-const { lang, title, description, alternatePath, image = null, article = null } = Astro.props;
+const {
+  lang,
+  title,
+  description,
+  alternatePath,
+  image = null,
+  article = null,
+  bare = false,
+} = Astro.props;
 
 const t = useTranslations(lang);
 const other = alternateLanguage(lang);
@@ -120,13 +137,13 @@ const personSchema = {
   <body>
     <a class="skip-link" href="#main">{t.nav.skipToContent}</a>
 
-    <Header lang={lang} alternatePath={alternatePath} />
+    {!bare && <Header lang={lang} alternatePath={alternatePath} />}
 
     <main id="main">
       <slot />
     </main>
 
-    <Footer lang={lang} />
+    {!bare && <Footer lang={lang} />}
 
     <script>
       // Las animaciones se cargan de forma diferida: GSAP no debe bloquear el

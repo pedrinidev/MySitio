@@ -25,7 +25,10 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const other: Language = lang === 'es' ? 'en' : 'es';
 
-const games = await getGames(lang);
+// Solo los listados. Una plataforma como ManiType tiene su propia entrada en
+// la barra de menús, con sus juegos colgando debajo: repetirla aquí como una
+// tarjeta más la pondría a competir con sus propios juegos.
+const games = (await getGames(lang)).filter((game) => game.listed);
 const gamesBase = localePath(lang, ROUTES[lang].games);
 ---
 
@@ -52,7 +55,7 @@ const gamesBase = localePath(lang, ROUTES[lang].games);
       {
         games.map((game) => (
           <li class="card" data-reveal>
-            <a href={`${gamesBase}/${game.slug}`} class="card-link">
+            <a href={`${gamesBase}/${game.slug}`} class="card-link" data-spotlight>
               {game.cover_url ? (
                 <img
                   src={game.cover_url}
@@ -72,7 +75,10 @@ const gamesBase = localePath(lang, ROUTES[lang].games);
                 <h2 class="card-title">{game.name}</h2>
                 <p class="card-tagline">{game.description}</p>
                 <span class="card-cta">
-                  {t.games.play}
+                  {/* A ManiType no se «juega»: es una plataforma que se abre.
+                      Usar la misma palabra para las dos cosas prometería algo
+                      que no es. */}
+                  {game.kind === 'site' ? t.games.open : t.games.play}
                   <span aria-hidden="true"> →</span>
                 </span>
               </div>

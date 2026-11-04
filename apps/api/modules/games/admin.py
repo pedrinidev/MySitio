@@ -48,9 +48,18 @@ class QuizQuestionAdmin(admin.ModelAdmin):
 
 @admin.register(Game)
 class GameAdmin(admin.ModelAdmin):
-    list_display = ("name_es", "slug", "kind", "enabled", "score_count", "order")
-    list_editable = ("enabled", "order")
-    list_filter = ("kind", "enabled")
+    list_display = (
+        "name_es",
+        "slug",
+        "kind",
+        "parent",
+        "listed",
+        "enabled",
+        "score_count",
+        "order",
+    )
+    list_editable = ("listed", "enabled", "order")
+    list_filter = ("kind", "enabled", "listed", "parent")
     prepopulated_fields = {"slug": ("name_es",)}
     fieldsets = (
         (
@@ -65,7 +74,32 @@ class GameAdmin(admin.ModelAdmin):
                 )
             },
         ),
-        ("Publicación", {"fields": ("enabled", "order")}),
+        (
+            "Portada y enlaces",
+            {
+                "fields": ("cover", "repo_url"),
+                "description": "La portada es la imagen de la tarjeta en la rejilla de Juegos.",
+            },
+        ),
+        (
+            "Sitio propio",
+            {
+                "fields": ("embed_url", "parent"),
+                "description": "Solo para el tipo «sitio propio». «Plataforma» agrupa este "
+                "juego bajo otro en la barra de menús; déjalo vacío si no pertenece a "
+                "ninguna.",
+            },
+        ),
+        (
+            "Publicación",
+            {
+                "fields": ("listed", "enabled", "order"),
+                "description": "«En el listado» desmarcado esconde el juego de la rejilla "
+                "sin quitarle su página — es lo que corresponde a una plataforma que ya "
+                "tiene su propia entrada en el menú. «Activo» desmarcado lo retira de "
+                "todas partes.",
+            },
+        ),
         (
             "Anti-trampa",
             {

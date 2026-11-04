@@ -289,3 +289,320 @@ aviso no salía y **parecía que sí**. El mensaje se guardaba, la petición
 devolvía 201 y el error quedaba en un registro que nadie lee. Por eso ahora el
 arranque en producción se niega si faltan las credenciales del canal elegido:
 un aviso que no avisa es peor que uno que falla a gritos.
+
+---
+
+### ADR-017 · El sitio deja de buscar empleo y pasa a ser un estudio — 2026-11-03 · **aceptada**
+
+**Contexto.** El portafolio se construyó para conseguir una pasantía. Ya está
+conseguida, así que todo el andamiaje de búsqueda —«incorporación inmediata»,
+el CV descargable, «¿una pasantía?» en el formulario— había dejado de ser
+cierto. Un sitio que pide algo que ya no necesita se lee como desactualizado.
+
+**Decisión.** PedriniDev pasa a ser **el estudio bajo el que se publican los
+proyectos**. Cambia el texto, no la arquitectura:
+
+- El perfil (rol, titular, biografía, disponibilidad) se reescribe en el seed.
+  Vive en la base de datos, así que se edita desde el Admin sin tocar código.
+- `availability` deja de decir «incorporación inmediata» y pasa a «abierto a
+  propuestas y encargos»: sigue siendo una señal de apertura, pero comercial.
+- Se retira el CV descargable del hero y de Sobre mí. Un PDF de CV es el gesto
+  más inequívoco de «busco trabajo».
+- Se retira el blog de la navegación y del enrutado.
+
+**Qué NO se hizo.** No se borró nada. El blog conserva su modelo, su API, su
+componente y su artículo publicado; solo desapareció de la lista de rutas que
+`[section].astro` genera. Volver a publicarlo es añadir `'blog'` a un array.
+Borrar contenido para esconderlo es irreversible; dejar de enlazarlo no.
+
+---
+
+### ADR-018 · ManiType se incrusta a pantalla completa, no se reimplementa — 2026-11-03 · **aceptada con riesgo**
+
+**Contexto.** ManiType tenía que entrar en la sección de Juegos. Pero no es un
+juego: es una plataforma con API propia en Fastify, WebSockets para carreras en
+tiempo real, cuentas de usuario, PostgreSQL y su propio ranking. MenteRush se
+pudo copiar dentro del sitio porque era código de cliente y nada más; aquí eso
+es imposible sin reescribir el producto entero.
+
+**Alternativas descartadas.**
+
+| Opción | Por qué no |
+|---|---|
+| Portar solo el motor de escritura como isla | Se pierden cuentas, rankings, multijugador y certificados: casi todo el producto |
+| Marco dentro de la página, con la cabecera del portafolio arriba | Dos cabeceras y dos menús compitiendo en la misma pantalla |
+| Enlace a pestaña nueva | Funciona, pero echa al visitante fuera del sitio |
+
+**Decisión.** Un tipo de juego nuevo, `GameKind.SITE`, con un campo
+`embed_url`. La página de detalle de un juego de este tipo usa el layout en
+modo `bare` —sin cabecera ni pie— y ocupa la ventana entera con el sitio
+incrustado, más dos botones flotantes: volver y abrir aparte.
+
+Un juego `site` **no tiene tabla de récords aquí**: no manda puntuaciones a
+esta API, y enseñarle un ranking vacío mentiría sobre lo que hay detrás. El
+suyo es suyo.
+
+**El riesgo, y por qué se acepta.** ManiType declaraba
+`frame-ancestors 'none'`: prohibía que cualquier sitio lo enmarcara. Es la
+defensa correcta contra el secuestro de clics en un sitio con sesión iniciada.
+Para incrustarlo hubo que abrir esa puerta, y se abrió **lo mínimo**:
+
+- Una variable de entorno nueva, `FRAME_ANCESTORS`, **vacía por defecto**. Sin
+  configurarla, ManiType sigue prohibiendo el marco exactamente como antes.
+- En producción lleva un único origen: `https://pedrinidev.com`. Ningún otro
+  sitio puede enmarcarlo.
+- `X-Frame-Options` se retira cuando hay orígenes configurados: esa cabecera
+  solo sabe decir «nadie» o «yo mismo», así que dejarla puesta contradiría a
+  la CSP sin aportar nada.
+
+La superficie de ataque queda reducida a pedrinidev.com, que es del mismo
+dueño. Si ese sitio cayera en manos ajenas, ManiType sería lo de menos.
+
+**Detalle que sí funciona a favor.** `pedrinidev.com` y
+`manitype.pedrinidev.com` comparten dominio registrable, así que el marco es
+contexto *same-site*: la cookie de sesión de ManiType viaja con normalidad
+dentro del marco y el inicio de sesión funciona. Con un dominio distinto sería
+una cookie de terceros, que Safari bloquea y Chrome está retirando.
+
+**Plan B visible.** Debajo del marco hay un mensaje con enlace para abrir
+ManiType aparte. Si algún día la política cambiara y el marco quedara en
+blanco, el visitante vería una salida en vez de un rectángulo mudo.
+
+**Corrección tras el QA (2026-11-03).** Esta decisión solo verificó la mitad
+de ManiType del acuerdo (`frame-ancestors`). La otra mitad —que este sitio
+acepte mostrar un marco ajeno— no estaba: la CSP de nginx no tenía
+`frame-src`, el marco caía en `default-src 'self'` y el navegador lo habría
+bloqueado en producción. Se añadió `frame-src https://manitype.pedrinidev.com`.
+También se comprobó que el aviso bajo el marco no sirve como plan B: un marco
+que falla muestra la página de error del navegador, opaca. La salida en un
+fallo son los botones flotantes. Ver `docs/qa.md`, hallazgos 1 y 4.
+
+### ADR-019 · Los juegos de una plataforma cuelgan de ella en el menú, no en la rejilla — 2026-11-03 · **aceptada**
+
+**Contexto.** ManiType entró en Juegos como una tarjeta más (ADR-018) y ahí
+quedaba incómoda: una plataforma entera compitiendo por atención con un Snake.
+Además ManiType trae tres juegos de mecanografía propios —Typing Rally,
+Cometas de Palabras y Heladería de Palabras— que tienen enlace directo y
+merecen tarjeta, pero que no son hermanos de la plataforma: son sus hijos.
+
+**Alternativas descartadas.**
+
+| Opción | Por qué no |
+|---|---|
+| Reimplementar los tres juegos dentro del sitio | Obligaría a copiar el motor de escritura, las fórmulas de WPM y el antitrampas, y a mantener **dos marcadores** que habría que sincronizar |
+| Listar los tres a mano en la barra de menús | Añadir un cuarto juego pasaría a ser un despliegue en vez de un registro en el administrador |
+| Dejar la plataforma y sus juegos juntos en la rejilla | Cuatro tarjetas del mismo sitio seguidas, sin decir que una contiene a las otras tres |
+
+**Decisión.** Dos campos en `Game`:
+
+- `parent` (auto-referencia) — la plataforma que aloja a este juego.
+- `listed` — si sale en la rejilla de Juegos. No es lo mismo que `enabled`:
+  un juego no listado **conserva su página**, solo desaparece de la rejilla.
+
+Con eso, ManiType queda con `listed=False` y sus tres juegos con
+`parent=manitype`. La barra de menús dibuja, al final, una entrada por cada
+juego que tenga hijos, con un submenú: la plataforma entera primero y sus
+juegos debajo. La rejilla muestra los `listed`.
+
+La API devuelve **todos** los juegos activos con ambos campos, y es el cliente
+quien decide: la misma respuesta alimenta la rejilla y el menú. Filtrar
+`listed` en el servidor obligaría a dos peticiones para pintar una cabecera.
+
+**Las puntuaciones son las mismas porque hay un solo marcador.** Los tres
+juegos son de tipo `site` igual que su plataforma: el motor, las métricas y el
+ranking viven en ManiType, y lo que se ve dentro del marco es su tabla. No hay
+nada que sincronizar porque no hay dos.
+
+**El submenú es un `<details>`, no JavaScript.** Se abre al pulsar, el teclado
+y los lectores de pantalla ya saben qué es un `<summary>`, y sin guion alguno
+sigue funcionando. El guion solo añade lo que un panel flotante necesita y el
+elemento no trae: cerrarse al pulsar fuera y con Escape — y solo por encima de
+900 px, donde el submenú flota. Por debajo es un acordeón dentro del panel del
+menú, y ahí quedarse abierto es lo correcto.
+
+**Coste aceptado.** La cabecera pasa a depender de la API, cuando antes no
+dependía de nada. No introduce un modo de fallo nuevo: la rejilla de Juegos ya
+dependía de ella, así que si la API no responde la generación se detiene en
+vez de publicar un sitio incompleto.
+
+**Reconstrucción (corrección del QA previo a producción).** «Añadir un cuarto juego es un registro en
+el administrador» no era cierto: guardar un juego no reconstruía el sitio, así que el menú y la
+rejilla no se enteraban. Ahora `Game.save()` dispara la reconstrucción en cualquier cambio —también
+al desactivarlo o sacarlo del listado—. Requiere el webhook activo en producción; si no, se lanza a
+mano (ver `architecture.md` 4.3).
+
+**Barreras.** `clean()` rechaza que un juego se aloje a sí mismo y que haya
+nietos —en las dos direcciones: ni un padre que ya es hijo, ni mover dentro de
+otra plataforma un juego que ya aloja a otros—. El menú dibuja un solo nivel,
+y sin estas reglas el fallo aparecería al generar el sitio en vez de al
+guardar. La segunda dirección faltaba y la encontró el QA (hallazgo 5).
+
+### ADR-020 · La sección de Experiencia desaparece — 2026-11-03 · **aceptada**
+
+**Contexto.** El único puesto listado era la pasantía en el GAMEA
+(oct–nov 2024). Tras ADR-017 el sitio dejó de buscar pasantías, y una sección
+de Experiencia con una pasantía dentro devolvía la página al registro de un
+currículum.
+
+**Decisión.** Se quita el contenido, no el modelo. `ExperienceItem`, su API y
+su bloque en «Sobre mí» siguen en pie, y el bloque ya se ocultaba solo cuando
+la lista venía vacía. La semilla **borra** lo que quede: `update_or_create` no
+limpia, y sin ese borrado la sección reaparecería en cualquier servidor ya
+sembrado.
+
+Si algún día hay un puesto que contar, se añade en la semilla y la sección
+vuelve sola.
+
+### ADR-021 · La barra de direcciones sigue al sitio incrustado — 2026-11-03 · **aceptada**
+
+**Contexto.** Con ManiType dentro de un marco (ADR-018), al navegar por su
+menú la barra seguía diciendo `/es/juegos/typing-rally` mientras el marco
+mostraba Practicar o Aprender. Recargar devolvía al juego, el enlace no se
+podía compartir, la pestaña seguía titulada «Typing Rally» y «Abrir aparte»
+abría siempre la pantalla inicial. Lo encontró el propietario usando el
+sitio; el QA no, porque probó el marco como ventana de juego y no como un
+sitio que se navega.
+
+La causa es el propio marco: la barra muestra la página de fuera, el marco
+navega por su cuenta, y el navegador prohíbe leer la dirección de un marco de
+otro origen.
+
+**Alternativas descartadas.**
+
+| Opción | Por qué no |
+|---|---|
+| Salir del marco al tocar el menú de ManiType | Dirección siempre correcta, pero el visitante abandona el sitio en el primer clic |
+| Incrustar los juegos sin el menú de ManiType | Elimina la navegación en los juegos, pero «Abrir ManiType» sigue mostrando la plataforma entera con el mismo problema |
+| Dejarlo documentado | El enlace compartido y la recarga son comportamientos básicos de una web |
+
+**Decisión.** El sitio incrustado **avisa** de cada cambio de pantalla y esta
+página lo refleja. Leer la dirección de un marco ajeno está prohibido;
+recibir un mensaje suyo, no.
+
+- **Protocolo** `embed:route`: `{ type, path, title }` por `postMessage`.
+  Neutro a propósito: cualquier sitio propio futuro puede hablarlo.
+- **ManiType** (`apps/web/src/app/embed.ts`) avisa desde `mount()` del
+  enrutador, por donde pasa toda navegación. El mensaje va dirigido **solo al
+  origen que lo contiene** —`ancestorOrigins`, o el del referrer en Firefox,
+  guardado en `sessionStorage` por si el marco se recarga por dentro—, nunca
+  a `*`: la ruta puede llevar el código de una carrera.
+- **Esta página** (`lib/embed.ts` + `GameDetail.astro`) acepta el aviso solo
+  si viene de su marco (`event.source`) y de su origen (`event.origin`), y
+  valida la forma; el título se limpia de caracteres de control y se recorta.
+- **Mapeo.** Una ruta que tiene página aquí va a su página
+  (`/games/word-kites` → `/es/juegos/word-kites`); cualquier otra, a la
+  plataforma con la ruta en el ancla (`/es/juegos/manitype#/practice`). El
+  ancla y no `?ruta=`: no crea URLs nuevas para el servidor ni para los
+  buscadores. La tabla se construye desde los datos de los juegos.
+- **`replaceState`, no `pushState`.** El marco ya apunta sus entradas en el
+  historial; sumar otras obligaría a pulsar «Atrás» dos veces.
+- **Al recargar o abrir un enlace**, el ancla se valida antes de usarla: solo
+  rutas que, resueltas, sigan en el origen incrustado. Un enlace con
+  `#//otro-sitio` no convierte la página en un marco ajeno (además lo
+  impediría `frame-src`).
+
+**Cambio de ancla sin recarga (corrección del QA previo a producción).** Pegar otro enlace de
+ManiType en la misma pestaña, o editar el ancla a mano, no recarga la página: el navegador solo
+cambia el ancla. Leerla solo al cargar dejaba la barra en una pantalla y el marco en otra. Ahora la
+página atiende `hashchange` y lleva el marco a la ruta nueva. No hay bucle: `replaceState` no
+dispara ese evento.
+
+**Límite conocido.** ManiType elige idioma por el navegador, no por la URL:
+en `/es/` con un navegador en inglés, el marco sale en inglés.
+
+**Verificación.** Chrome, WebKit y Firefox, 10 de 10 cada uno, sobre la
+compilación servida con la CSP de producción: navegar, título, «Abrir
+aparte», «Atrás», recargar, pasar a otro juego, enlace manipulado, aviso falso
+desde otra ventana e inglés. Funciones puras: 6 pruebas en ManiType
+(`test/embed.test.ts`) y 27 comprobaciones del lado del portafolio.
+
+### ADR-022 · La paleta cumple contraste WCAG AA — 2026-11-03 · **aceptada**
+
+**Contexto.** axe (WCAG 2.1 AA) encontró seis combinaciones de color por
+debajo de 4,5:1, todas presentes ya en producción, y un nombre accesible que
+no contenía el texto visible. El propietario delegó la decisión.
+
+**Decisión.** Mover cada color lo mínimo para cumplir, sin cambiar la cara del
+sitio:
+
+| Token | Tema | Antes | Ahora | Contraste |
+|---|---|---|---|---|
+| `--color-text-faint` | claro | `#8f939d` | `#6d717b` | 4,89:1 sobre blanco |
+| `--color-text-faint` | oscuro | `#6c707a` | `#787c86` | 4,82:1 sobre `#06070a` |
+| `--color-accent` | claro | `#0071e3` | `#006ee0` | 4,52:1 como texto sobre `#f6f6f8` |
+| `--color-accent-fill` (nuevo) | oscuro | `#2997ff` | `#0870d4` | 4,91:1 con texto blanco |
+| `--color-accent-fill-hover` (nuevo) | oscuro | `#5cb0ff` | `#0767c7` | 5,56:1 con texto blanco |
+
+- **Un token aparte para los rellenos con texto blanco** (botones, chip
+  activo, enlace de salto, selección). En oscuro el acento no puede ser el
+  mismo en los dos usos: el brillante se lee bien *como texto* sobre fondo
+  oscuro (6,6:1), pero con texto blanco *encima* da 3,01:1. En claro
+  coinciden (`--color-accent-fill: var(--color-accent)`). El subrayado del
+  menú y la barra de progreso siguen con el brillante: no llevan texto.
+- **Texto blanco, no negro.** Texto casi negro sobre el azul brillante daba
+  6,68:1 sin tocar el fondo, pero cambiaba la cara de los botones respecto al
+  tema claro.
+- **No el mínimo exacto.** `#0876de` llega justo a 4,51:1; con suavizado de
+  fuentes y redondeos eso queda en el filo. `#0870d4` deja margen.
+- **El *hover* oscuro oscurece en vez de aclarar.** El anterior (`#5cb0ff`)
+  bajaba a 2,3:1 con texto blanco; axe no lo detectaba porque no prueba
+  estados de *hover*.
+- **La jerarquía se mantiene.** El gris intermedio sigue por encima del
+  tenue (5,91 frente a 4,89 en claro; 8,17 frente a 4,82 en oscuro). La
+  jerarquía la llevan también el tamaño y el peso, no solo el contraste.
+- **Selector de idioma.** Su nombre accesible empieza por lo visible
+  («ES · View in Spanish»): quien usa control por voz dice lo que ve (WCAG 2.5.3).
+
+**Verificación.** axe sin infracciones en los dos temas (8 páginas, submenú
+abierto, panel móvil); los cuatro caminos de tema —sistema y elección manual,
+claro y oscuro— resuelven los valores nuevos; CLS sigue en 0.
+
+### ADR-023 · ManiType se despliega con push, como el portafolio — 2026-11-04 · **aceptada**
+
+**Contexto.** ManiType comparte el droplet de 1 GB. La guía que había
+(`deployment.md` 11.3) no habría funcionado: Nginx va dentro de la imagen del
+portafolio y no se edita en el droplet; el contenedor de Nginx no veía al de
+ManiType, en otra red; el compose de ManiType publicaba el puerto 3000 a
+internet; y compilaba en el droplet. El propietario quería, además, que los
+dos se desplegaran solo con push.
+
+**Alternativas descartadas.**
+
+| Opción | Por qué no |
+|---|---|
+| Compilar ManiType en el droplet | `npm ci` y la compilación compiten por la memoria con el portafolio en marcha; cada actualización exige entrar por SSH; contradice el principio del compose de producción («el droplet no construye nada») |
+| Un único push que despliegue los dos | Acopla dos productos que cambian por separado: un cambio en uno redesplegaría el otro sin motivo |
+| Publicar el puerto de ManiType en `127.0.0.1` y llegar por el host | Desde el contenedor de Nginx, `127.0.0.1` es él mismo; habría que exponerlo en la pasarela de Docker, más frágil que una red compartida |
+
+**Decisión.**
+
+- **Cada repo, su *workflow*.** ManiType copia el esquema del portafolio:
+  calidad → imagen en GHCR (una etiqueta por versión, sin `latest`) → SSH al
+  droplet, que descarga y levanta. La versión queda escrita en
+  `/srv/manitype/.env`, que es también el interruptor para volver atrás.
+- **Red compartida, sin puertos.** `infra/compose.prod.yml` de ManiType une la
+  app a `mysite_internal` (la red del portafolio, declarada `external`) con el
+  alias `manitype-app`; Postgres queda en una red propia.
+- **El bloque de Nginx en `site.conf`**, con tres reglas: no incluye
+  `security_headers.conf` (su `X-Frame-Options: DENY` impediría el marco; las
+  cabeceras las pone ManiType); resuelve `manitype-app` **en cada petición**
+  con el DNS de Docker, para que ManiType caído no impida arrancar a Nginx; y
+  **sobrescribe** `X-Forwarded-For` con la IP real, porque ManiType confía en el
+  proxy para su límite de peticiones. `/ws/` con tiempos largos para las
+  carreras.
+- **`nginx -t` antes de sustituir Nginx**, con los volúmenes reales, en
+  `deploy.yml` y `content-rebuild.yml`. Un certificado olvidado o un error de
+  sintaxis detienen el despliegue y dejan la versión anterior sirviendo.
+
+**Verificación.** Producción reproducida en local con los nombres reales
+(`pedrinidev.com`, `www`, `manitype`): el Nginx real del repo con TLS,
+ManiType con su compose de producción y Postgres 18. El marco, el menú, el
+registro, la sesión y la partida (201) pasan; una carrera multijugador con el
+anfitrión dentro del marco y el invitado directo se ve en tiempo real a través
+del proxy; las cabeceras son las de ManiType, sin `X-Frame-Options`; una IP
+inventada no se cuela; y con ManiType caído y Nginx reiniciado, el portafolio
+sigue en 200.
+
+**Coste aceptado.** El primer despliegue lleva preparación a mano —DNS,
+certificado, `.env`, secretos, hacer público el paquete— y un orden fijo
+(`deployment.md` 11.3 y 11.4). A partir de ahí, solo push.

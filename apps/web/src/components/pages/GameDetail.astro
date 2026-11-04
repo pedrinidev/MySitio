@@ -1,6 +1,14 @@
 ---
 /**
- * La página de un juego: aquí sí se juega.
+ * La página de un juego.
+ *
+ * Hay dos clases de juego y se dibujan de forma muy distinta:
+ *
+ * - `quiz` y `arcade` se juegan AQUÍ. Se monta la isla correspondiente y,
+ *   al lado, la tabla de récords compartida.
+ * - `site` NO se juega aquí: es un proyecto con su propio servidor, sus
+ *   cuentas y su propio ranking. Se abre a pantalla completa, sin la
+ *   cabecera del portafolio, porque trae la suya.
  *
  * El listado no monta ninguna isla; el motor del juego —y su ranking— solo
  * se descargan al entrar aquí. Es lo que permite que la sección de Juegos
@@ -15,6 +23,7 @@ import Leaderboard from '../islands/Leaderboard';
 import { getGames, getQuizQuestions } from '../../lib/api';
 import { useTranslations, ROUTES, localePath } from '../../lib/i18n';
 import type { Language, QuizQuestion } from '../../lib/types';
+import type { EmbedConfig } from '../../lib/embed';
 
 interface Props {
   lang: Language;
@@ -34,10 +43,29 @@ if (!game) throw new Error(`No existe el juego «${slug}»`);
 let questions: QuizQuestion[] = [];
 if (game.kind === 'quiz') questions = await getQuizQuestions(game.slug, lang);
 
-// Los dos juegos envían puntuación al servidor, así que los dos tienen
-// ranking. MenteRush además conserva sus propios récords en el navegador:
-// una cosa es tu mejor marca personal y otra la tabla compartida.
-const usaRanking = true;
+// Un juego de tipo «sitio» es un proyecto aparte. No manda puntuaciones a
+// esta API, así que enseñarle una tabla de récords vacía sería mentir sobre
+// lo que hay detrás: la suya la lleva él.
+const esSitio = game.kind === 'site';
+const usaRanking = !esSitio;
+const volver = localePath(lang, ROUTES[lang].games);
+
+// Qué ruta del sitio incrustado corresponde a qué página de aquí. Se saca de
+// los datos —cada juego `site` del mismo origen aporta la suya—, así que un
+// juego nuevo de ManiType queda mapeado sin tocar este archivo. Ver
+// lib/embed.ts.
+let embed: EmbedConfig | null = null;
+if (esSitio && game.embed_url) {
+  const origen = new URL(game.embed_url).origin;
+  const pages: Record<string, string> = {};
+  for (const g of games) {
+    if (g.kind !== 'site' || !g.embed_url) continue;
+    const url = new URL(g.embed_url);
+    if (url.origin === origen) pages[url.pathname.replace(/(.)\/+$/, '$1')] = g.slug;
+  }
+  embed = { origin: origen, base: volver, platform: game.parent ?? game.slug, pages };
+}
+const sufijoTitulo = pageTitle('');
 ---
 
 <BaseLayout
@@ -46,42 +74,226 @@ const usaRanking = true;
   description={game.description}
   image={game.cover_url || undefined}
   alternatePath={`${localePath(other, ROUTES[other].games)}/${slug}`}
+  bare={esSitio}
 >
-  <article class="section container-content">
-    <a href={localePath(lang, ROUTES[lang].games)} class="back-link">
-      ← {t.games.backToList}
-    </a>
-
-    <header class="game-header">
-      <h1>{game.name}</h1>
-      <p>{game.description}</p>
-      {
-        game.repo_url && (
-          <a class="game-repo" href={game.repo_url} target="_blank" rel="noopener noreferrer">
-            {t.projects.links.repo}
-            <span aria-hidden="true"> ↗</span>
+  {
+    esSitio ? (
+      <div class="embed-shell" data-embed={JSON.stringify(embed)} data-title-suffix={sufijoTitulo}>
+        {/* Mandos flotantes: el sitio de dentro ocupa todo y no deja sitio
+            para una barra propia. */}
+        <nav class="embed-controls" aria-label={t.games.backToList}>
+          <a href={volver} class="embed-btn">
+            <span aria-hidden="true">←</span> {t.games.backToList}
           </a>
-        )
-      }
-    </header>
+          <a href={game.embed_url} class="embed-btn" target="_blank" rel="noopener noreferrer">
+            {t.games.openApart} <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
 
-    <div class:list={['game-body', !usaRanking && 'game-body-solo']}>
-      {
-        game.kind === 'quiz' ? (
-          <QuizGame client:load slug={game.slug} questions={questions} lang={lang} dict={t} />
-        ) : game.slug === 'snake' ? (
-          <SnakeGame client:load slug={game.slug} dict={t} />
-        ) : game.slug === 'menterush' ? (
-          <MenteRush client:load slug={game.slug} dict={t} />
-        ) : null
-      }
+        {/* Marcador de carga, DEBAJO del marco. Mientras el sitio de dentro
+            no pinta, el marco es transparente y se ve esto.
 
-      {usaRanking && <Leaderboard client:visible slug={game.slug} dict={t} />}
-    </div>
-  </article>
+            NO es un plan B para cuando falla, aunque así se pensó al
+            principio: si el sitio no responde o se niega a ser enmarcado,
+            el navegador pinta su PROPIA página de error dentro del marco,
+            opaca, y lo tapa. El QA lo comprobó cortando la conexión. Para
+            ese caso están los dos botones flotantes de abajo, que quedan
+            por encima de cualquier cosa que pinte el marco. */}
+        <div class="embed-fallback">
+          <p>{game.name}</p>
+          <p class="embed-loading">{t.common.loading}</p>
+          <a href={game.embed_url} target="_blank" rel="noopener noreferrer">
+            {t.games.openApart} ↗
+          </a>
+        </div>
+
+        <iframe
+          class="embed-frame"
+          src={game.embed_url}
+          title={game.name}
+          allow="clipboard-write; fullscreen"
+          referrerpolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+    ) : (
+      <article class="section container-content">
+        <a href={volver} class="back-link">
+          ← {t.games.backToList}
+        </a>
+
+        <header class="game-header">
+          <h1>{game.name}</h1>
+          <p>{game.description}</p>
+          {game.repo_url && (
+            <a class="game-repo" href={game.repo_url} target="_blank" rel="noopener noreferrer">
+              {t.projects.links.repo}
+              <span aria-hidden="true"> ↗</span>
+            </a>
+          )}
+        </header>
+
+        <div class:list={['game-body', !usaRanking && 'game-body-solo']}>
+          {game.kind === 'quiz' ? (
+            <QuizGame client:load slug={game.slug} questions={questions} lang={lang} dict={t} />
+          ) : game.slug === 'snake' ? (
+            <SnakeGame client:load slug={game.slug} dict={t} />
+          ) : game.slug === 'menterush' ? (
+            <MenteRush client:load slug={game.slug} dict={t} />
+          ) : null}
+
+          {usaRanking && <Leaderboard client:visible slug={game.slug} dict={t} />}
+        </div>
+      </article>
+    )
+  }
 </BaseLayout>
 
+<script>
+  import { addressFor, frameSrcFor, parseRouteMessage, type EmbedConfig } from '../../lib/embed';
+
+  const shell = document.querySelector<HTMLElement>('.embed-shell');
+  const marco = shell?.querySelector<HTMLIFrameElement>('.embed-frame');
+
+  if (shell && marco) {
+    /*
+     * El teclado, al juego incrustado.
+     *
+     * Al abrir la página el foco queda en el documento del portafolio, no en
+     * el marco. Chrome y Firefox lo pasan solos al marco cuando el sitio de
+     * dentro pide el foco; Safari no. Resultado, medido en el QA: el juego
+     * dice «pulsa una tecla para empezar» y en Safari la tecla no llega a
+     * ninguna parte hasta que se hace clic dentro.
+     *
+     * Aquí no se roba el foco a nadie: la página entera ES el sitio
+     * incrustado. Se hace al cargar el marco y no antes, porque un marco
+     * vacío no tiene documento que pueda recibir las teclas.
+     */
+    marco.addEventListener('load', () => marco.focus(), { once: true });
+
+    const config = JSON.parse(shell.dataset.embed ?? 'null') as EmbedConfig | null;
+    const sufijo = shell.dataset.titleSuffix ?? '';
+    const aparte = shell.querySelector<HTMLAnchorElement>('.embed-controls a[target="_blank"]');
+
+    if (config) {
+      // Enlace compartido o página recargada: abrir el marco donde estaba.
+      const inicial = frameSrcFor(location.hash, config.origin);
+      if (inicial && inicial !== marco.src) marco.src = inicial;
+
+      // Y si después solo cambia el ancla —otro enlace de ManiType pegado en
+      // esta misma pestaña, o el ancla editada a mano—, el navegador NO
+      // recarga la página: sin esto la barra decía una pantalla y el marco
+      // mostraba otra (lo encontró el QA). `replaceState`, que es lo que usa
+      // esta página al seguir al marco, no dispara este evento: no hay bucle.
+      window.addEventListener('hashchange', () => {
+        const destino = frameSrcFor(location.hash, config.origin);
+        if (destino) marco.src = destino;
+      });
+
+      window.addEventListener('message', (event) => {
+        // Solo el marco de esta página y solo desde su origen. Cualquier otra
+        // ventana puede mandar mensajes; ninguna más mueve la barra.
+        if (event.origin !== config.origin || event.source !== marco.contentWindow) return;
+        const aviso = parseRouteMessage(event.data);
+        if (!aviso) return;
+
+        // `replaceState` y no `pushState`: el marco ya apunta sus propias
+        // entradas en el historial. Sumar otras aquí obligaría a pulsar
+        // «Atrás» dos veces por cada pantalla.
+        const destino = addressFor(aviso.path, config);
+        if (destino !== location.pathname + location.hash) {
+          history.replaceState(history.state, '', destino);
+        }
+        if (aviso.title) document.title = aviso.title + sufijo;
+        if (aparte) aparte.href = new URL(aviso.path, config.origin).href;
+      });
+    }
+  }
+</script>
+
 <style>
+  /* ═══════════ Sitio propio, a pantalla completa ═══════════ */
+
+  .embed-shell {
+    position: fixed;
+    inset: 0;
+    /* `--color-surface`, el fondo de página del sitio. Antes decía
+       `--color-bg`, que no existe en tokens.css: la declaración entera se
+       descartaba y el fondo quedaba transparente. */
+    background: var(--color-surface);
+  }
+  .embed-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    /* Por encima del plan B: si el marco carga, lo tapa. */
+    z-index: 1;
+  }
+  .embed-fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    gap: 0.75rem;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+  .embed-fallback a {
+    color: var(--color-accent);
+    font-weight: 500;
+  }
+  .embed-loading {
+    font-size: 0.875rem;
+    color: var(--color-text-faint);
+  }
+
+  .embed-controls {
+    position: absolute;
+    /* ABAJO, no arriba. El sitio incrustado trae su propia cabecera con su
+       menú; dejar estos botones arriba los pisaría en cuanto la pantalla se
+       estrecha. Abajo no compiten con nada. */
+    inset: auto 0 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem clamp(0.75rem, 3vw, 1.25rem);
+    /* El contenedor deja pasar el ratón; solo los botones lo capturan. Sin
+       esto, una banda invisible de 3 rem robaría los clics al sitio de
+       dentro justo donde está su propio menú. */
+    pointer-events: none;
+  }
+  .embed-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding-inline: 0.9rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-text);
+    /* Cristal esmerilado: legible sobre cualquier fondo del sitio incrustado
+       sin taparlo del todo — también sobre la página de error gris que pinta
+       el navegador cuando el sitio no responde, que es cuando más importa
+       poder leer «Volver». Con el token mal escrito que tenía antes, el
+       botón no tenía fondo y ahí no se leía. */
+    background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    backdrop-filter: blur(12px);
+    transition:
+      background 0.25s var(--ease-out-soft),
+      border-color 0.25s var(--ease-out-soft);
+  }
+  .embed-btn:hover {
+    background: var(--color-surface);
+    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line));
+  }
+
+  /* ═══════════ Juego que se juega aquí ═══════════ */
+
   .back-link {
     display: inline-block;
     margin-bottom: 1.5rem;

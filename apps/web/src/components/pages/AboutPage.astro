@@ -44,14 +44,6 @@ const formatPeriod = (start: string, end: string | null) => {
           <dd>{profile.availability}</dd>
         </dl>
 
-        {
-          profile.cv_url && (
-            <a href={profile.cv_url} class="btn-ghost" download>
-              {t.about.downloadCv}
-            </a>
-          )
-        }
-
         <ul class="socials">
           {
             profile.socials.map((social) => (

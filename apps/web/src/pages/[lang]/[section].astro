@@ -21,7 +21,9 @@ import type { Language } from '../../lib/types';
 type SectionKey = 'projects' | 'blog' | 'games' | 'about' | 'contact';
 
 export function getStaticPaths() {
-  const keys: SectionKey[] = ['projects', 'blog', 'games', 'about', 'contact'];
+  // El blog queda fuera del sitio: el componente y los datos siguen ahí, pero
+  // no se genera ninguna ruta. Volver a publicarlo es añadir 'blog' a esta lista.
+  const keys: SectionKey[] = ['projects', 'games', 'about', 'contact'];
   return LANGUAGES.flatMap((lang) =>
     keys.map((key) => ({
       params: { lang, section: ROUTES[lang][key] },

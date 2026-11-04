@@ -11,7 +11,7 @@ vacía es un comando que nadie se atreve a ejecutar.
 
 from __future__ import annotations
 
-from datetime import date
+import os
 from pathlib import Path
 
 from django.core.files import File
@@ -157,7 +157,7 @@ PROJECTS = [
         "title_es": "MentePro",
         "title_en": "MentePro",
         "tagline_es": (
-            "Aplicación Android de entrenamiento de cálculo mental, " "publicada en Google Play."
+            "Aplicación Android de entrenamiento de cálculo mental, publicada en Google Play."
         ),
         "tagline_en": "Android mental-math training app, live on Google Play.",
         "summary_es": (
@@ -649,6 +649,68 @@ QUIZ_QUESTIONS = [
 ]
 
 
+# Dónde vive ManiType. En producción es su subdominio; en el portátil, el
+# servidor de desarrollo de Vite. Se configura por entorno para que cargar
+# contenido en local no escriba la dirección de producción en la base.
+EMBED_MANITYPE = os.environ.get("MANITYPE_URL", "https://manitype.pedrinidev.com")
+
+# Los juegos que ManiType trae dentro.
+#
+# Los slugs son los MISMOS que usa ManiType, y de ahí sale la dirección
+# incrustada: `<raíz>/games/<slug>`. Es un acoplamiento a propósito —cambiar
+# el slug aquí cambia el destino— y es preferible a escribir seis direcciones
+# a mano que se desincronizan en silencio en cuanto una de las dos partes se
+# mueve.
+#
+# Los textos son los de ManiType, que es quien sabe qué hace cada juego.
+MANITYPE_GAMES = (
+    (
+        "typing-rally",
+        "Typing Rally",
+        "Typing Rally",
+        (
+            "Carrera de coches contra tres rivales: tu coche avanza con cada letra "
+            "correcta. Gana para subir de nivel y enfrentarte a pilotos más rápidos."
+        ),
+        (
+            "A car race against three rivals: your car moves with every correct "
+            "letter. Win to level up and face faster drivers."
+        ),
+        "car",
+    ),
+    (
+        "word-kites",
+        "Cometas de Palabras",
+        "Word Kites",
+        (
+            "Cometas de colores suben por el cielo con una palabra cada una: "
+            "escríbela para atraparla antes de que se aleje. Encadena cometas para "
+            "multiplicar los puntos."
+        ),
+        (
+            "Colourful kites rise into the sky with a word each: type it to catch "
+            "the kite before it drifts away. Chain catches to multiply your points."
+        ),
+        "kite",
+    ),
+    (
+        "ice-cream-shop",
+        "Heladería de Palabras",
+        "Word Ice Cream Shop",
+        (
+            "Los clientes piden helados y cada sabor es una palabra: escríbela para "
+            "servir la bola antes de que se cansen de esperar. Sirve rápido para "
+            "ganar propinas y mantener tus estrellas."
+        ),
+        (
+            "Customers order ice cream and every flavour is a word: type it to serve "
+            "the scoop before they get tired of waiting. Serve fast to earn tips."
+        ),
+        "ice-cream",
+    ),
+)
+
+
 class Command(BaseCommand):
     help = "Carga el contenido inicial del portafolio (perfil, proyectos, blog y juegos)."
 
@@ -702,48 +764,50 @@ class Command(BaseCommand):
             pk=Profile.objects.values_list("pk", flat=True).first() or None,
             defaults={
                 "full_name": "PedriniDev",
-                "role_es": "Desarrollo de Software · Mobile · Backend",
-                "role_en": "Software Development · Mobile · Backend",
-                "headline_es": "Construyo software y opero la infraestructura donde vive.",
-                "headline_en": "I build software and run the infrastructure it lives on.",
+                "role_es": "Estudio de desarrollo · El Alto, Bolivia",
+                "role_en": "Development studio · El Alto, Bolivia",
+                "headline_es": (
+                    "Construyo aplicaciones, sitios y herramientas. Todas terminan publicadas."
+                ),
+                "headline_en": "I build apps, sites and tools. Every one of them ships.",
                 "bio_es": (
-                    "Estudiante de Ingeniería de Sistemas en la Universidad Pública de El Alto, "
-                    "en noveno semestre, con una aplicación Android **publicada en producción** y "
-                    "varios proyectos propios de escritorio y web.\n\n"
-                    "Combino el desarrollo de software con experiencia práctica en redes y soporte "
-                    "técnico, lo que me permite aportar tanto en un equipo de desarrollo como en "
-                    "una unidad de TI.\n\n"
-                    "Este sitio es, además de un portafolio, una demostración: está contenerizado, "
-                    "se despliega solo con GitHub Actions y corre en un servidor mínimo que "
-                    "podés ver monitorizado en vivo más abajo."
+                    "PedriniDev es el nombre con el que publico lo que construyo: aplicaciones "
+                    "Android, sitios para clientes y herramientas de escritorio.\n\n"
+                    "Por ahora son cinco proyectos y están todos terminados. Una app en Google "
+                    "Play, un sitio entregado a una editorial de El Alto y tres herramientas "
+                    "propias. Ninguno quedó a medias en una carpeta.\n\n"
+                    "Detrás está Pedro Mamani Tito, estudiante de Ingeniería de Sistemas en la "
+                    "Universidad Pública de El Alto. Este sitio corre en un servidor que "
+                    "administro yo: contenerizado, con despliegue automático y con sus números "
+                    "reales a la vista más abajo."
                 ),
                 "bio_en": (
-                    "Systems Engineering student at Universidad Pública de El Alto, ninth "
-                    "semester, with an Android app **live in production** and several personal "
-                    "desktop and web projects.\n\n"
-                    "I combine software development with hands-on experience in networking and "
-                    "technical support, which lets me contribute both to a development team and "
-                    "to an IT unit.\n\n"
-                    "This site is a demonstration as much as a portfolio: it is containerised, "
-                    "deploys itself through GitHub Actions and runs on a minimal server you can "
-                    "watch live below."
+                    "PedriniDev is the name I publish my work under: Android apps, client "
+                    "websites and desktop tools.\n\n"
+                    "Five projects so far, and every one is finished. An app on Google Play, a "
+                    "site delivered to a publisher in El Alto, and three tools of my own. None "
+                    "of them was left half-done in a folder.\n\n"
+                    "Behind it is Pedro Mamani Tito, a Systems Engineering student at "
+                    "Universidad Pública de El Alto. This site runs on a server I administer "
+                    "myself: containerised, deployed automatically, and with its real numbers "
+                    "on display below."
                 ),
                 "email": "contacto@pedrinidev.com",
                 # El teléfono NO va en el código. Se carga desde el Admin.
                 #
-                # El correo sí se queda: es la vía de contacto principal y ya
-                # está en el CV que se reparte. El número es distinto — un
-                # repositorio público lo vuelve trivial de recolectar en masa,
-                # y un móvil recolectado no se puede filtrar como un correo.
+                # El correo sí se queda: es la vía de contacto principal. El
+                # número es distinto — un repositorio público lo vuelve trivial
+                # de recolectar en masa, y un móvil recolectado no se puede
+                # filtrar como un correo.
                 #
                 # La página de contacto solo dibuja el bloque de WhatsApp si
-                # hay número, así que sin él no se rompe nada: simplemente no
-                # aparece hasta que lo cargues en el Admin.
+                # hay número, así que sin él no se rompe nada.
                 "phone": "",
                 "location_es": "El Alto — La Paz, Bolivia",
                 "location_en": "El Alto — La Paz, Bolivia",
-                "availability_es": "Tiempo completo · Incorporación inmediata · El Alto o La Paz",
-                "availability_en": "Full time · Available immediately · El Alto or La Paz",
+                # Señal de estudio abierto a encargos, NO de búsqueda de empleo.
+                "availability_es": "Abierto a propuestas y encargos",
+                "availability_en": "Open to proposals and commissions",
             },
         )
 
@@ -773,36 +837,21 @@ class Command(BaseCommand):
                     defaults={"level": level, "is_primary": primary, "order": skill_order},
                 )
 
-        ExperienceItem.objects.update_or_create(
+        # Sin la pasantía.
+        #
+        # Era el único puesto listado, y este sitio dejó de buscar pasantías:
+        # mantenerla lo devolvía al registro de un currículum. Se borra ESA
+        # fila y ninguna otra: `update_or_create` no limpia —sin este borrado
+        # reaparecería en cualquier servidor ya sembrado—, pero un puesto que
+        # se cargue algún día desde el administrador no es de esta semilla y
+        # no tiene por qué desaparecer la próxima vez que alguien la ejecute.
+        # Con la lista vacía, «Sobre mí» oculta la sección sola.
+        ExperienceItem.objects.filter(
             profile=profile,
             role_es="Pasante de Soporte Técnico",
             organization="Gobierno Autónomo Municipal de El Alto",
-            defaults={
-                "role_en": "Technical Support Intern",
-                "start_date": date(2024, 10, 1),
-                "end_date": date(2024, 11, 30),
-                "description_es": (
-                    "Apoyo al área de soporte en el mantenimiento del parque de equipos de la "
-                    "institución."
-                ),
-                "description_en": (
-                    "Supported the IT help desk in maintaining the institution's computer fleet."
-                ),
-                "highlights_es": (
-                    "Mantenimientos preventivos y correctivos sobre equipos de cómputo\n"
-                    "Atención de incidencias reportadas por usuarios\n"
-                    "Instalación y configuración de Windows y Linux\n"
-                    "Apoyo en cableado y conectividad de red"
-                ),
-                "highlights_en": (
-                    "Preventive and corrective maintenance on workstations\n"
-                    "Handling of user-reported incidents\n"
-                    "Windows and Linux installation and configuration\n"
-                    "Support with cabling and network connectivity"
-                ),
-                "order": 0,
-            },
-        )
+        ).delete()
+
         return profile
 
     # ── tecnologías y proyectos ───────────────────────────────
@@ -913,8 +962,7 @@ class Command(BaseCommand):
                     "números."
                 ),
                 "excerpt_en": (
-                    "512 MB of RAM forces decisions. These are the ones I made, with their "
-                    "numbers."
+                    "512 MB of RAM forces decisions. These are the ones I made, with their numbers."
                 ),
                 "body_md_es": (
                     "## El presupuesto\n\n"
@@ -1065,3 +1113,65 @@ class Command(BaseCommand):
 
         if self._attach_game_cover(juego_sn):
             self.portadas += 1
+
+        # ManiType no se juega dentro del sitio: es un proyecto aparte, con su
+        # servidor, su base de datos y su propio ranking. Aquí solo se anuncia
+        # y se abre a pantalla completa. Por eso es de tipo SITE y no ARCADE:
+        # nunca manda una puntuación a esta API.
+        #
+        # `listed=False`: la plataforma entera tiene su propia entrada en la
+        # barra de menús, con sus juegos colgando debajo. Repetirla además
+        # como tarjeta en la rejilla la pondría a competir con sus propios
+        # juegos, que es lo que la hacía incómoda de encontrar.
+        juego_mt, _ = Game.objects.update_or_create(
+            slug="manitype",
+            defaults={
+                "kind": GameKind.SITE,
+                "name_es": "ManiType",
+                "name_en": "ManiType",
+                "description_es": (
+                    "Plataforma para aprender y competir en mecanografía: academia por "
+                    "niveles, pruebas de velocidad, juegos y carreras en tiempo real."
+                ),
+                "description_en": (
+                    "A platform to learn typing and compete at it: a levelled academy, "
+                    "speed tests, games and real-time races."
+                ),
+                "icon": "keyboard",
+                "enabled": True,
+                "order": 3,
+                "repo_url": "https://github.com/pedrinidev/manitype",
+                "embed_url": EMBED_MANITYPE,
+                "listed": False,
+            },
+        )
+
+        if self._attach_game_cover(juego_mt):
+            self.portadas += 1
+
+        # Los juegos de ManiType, cada uno con su enlace directo.
+        #
+        # Son de tipo SITE igual que su plataforma: el motor de escritura, las
+        # fórmulas de WPM y el antitrampas viven en ManiType, y el ranking que
+        # se ve dentro del marco es el suyo. Es lo que hace que la puntuación
+        # sea LA MISMA aquí y allá: no hay dos marcadores, hay uno.
+        for orden, (slug, nombre_es, nombre_en, desc_es, desc_en, icono) in enumerate(
+            MANITYPE_GAMES, start=4
+        ):
+            hijo, _ = Game.objects.update_or_create(
+                slug=slug,
+                defaults={
+                    "kind": GameKind.SITE,
+                    "name_es": nombre_es,
+                    "name_en": nombre_en,
+                    "description_es": desc_es,
+                    "description_en": desc_en,
+                    "icon": icono,
+                    "enabled": True,
+                    "order": orden,
+                    "parent": juego_mt,
+                    "embed_url": f"{EMBED_MANITYPE}/games/{slug}",
+                },
+            )
+            if self._attach_game_cover(hijo):
+                self.portadas += 1

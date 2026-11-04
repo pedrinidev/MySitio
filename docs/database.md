@@ -155,6 +155,24 @@ optimización, cuando exista volumen que la justifique.
 `slug` unique · `name_es`/`name_en` · `description_es`/`description_en` · `icon` · `enabled` · `order` ·
 `max_plausible_score` (Int, para validación en servidor)
 
+**`kind`** admite `quiz`, `arcade` y `site`. Los dos primeros se juegan dentro del sitio. `site` es un
+proyecto con servidor propio que se abre a pantalla completa: lleva la dirección en **`embed_url`** y
+no participa en `Score` — su ranking lo guarda él. El modelo valida que un `site` no pueda guardarse
+sin `embed_url`.
+
+**`parent`** (auto-referencia, opcional) · **`listed`** (Bool, por defecto `True`) — agrupan los juegos
+que trae una plataforma. Un sitio propio puede alojar juegos suyos: cada uno lleva `parent` apuntando
+a la plataforma, y la barra de menús dibuja la plataforma con sus hijos en un submenú. Hoy el caso es
+ManiType con Typing Rally, Cometas de Palabras y Heladería de Palabras.
+
+`listed` **no es lo mismo que `enabled`**: un juego no listado conserva su página y su URL, solo
+desaparece de la rejilla de Juegos; uno no activo desaparece de todas partes, API incluida. ManiType
+va con `listed=False` porque ya tiene su propia entrada en el menú.
+
+El modelo valida que un juego no se aloje a sí mismo y que no haya nietos: el menú dibuja un solo
+nivel de submenú, y sin estas reglas el fallo aparecería al generar el sitio en vez de al guardar.
+Ver ADR-019.
+
 ### `QuizQuestion` / `QuizOption`
 `QuizQuestion`: `game` (FK) · `text_es`/`text_en` · `explanation_es`/`explanation_en` · `difficulty` (1–3) · `enabled`
 `QuizOption`: `question` (FK) · `text_es`/`text_en` · `is_correct` (Bool)
