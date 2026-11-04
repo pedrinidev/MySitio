@@ -190,7 +190,14 @@ PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 
 # Renovación del certificado: dos veces al día, como recomienda Let's Encrypt.
 # Solo actúa si faltan menos de 30 días para la caducidad.
-17 3,15 * * * root cd $APP_DIR && docker compose -f compose.prod.yml run --rm certbot renew --quiet && docker compose -f compose.prod.yml exec -T web nginx -s reload
+#
+# `--webroot` va EXPLÍCITO. Certbot recuerda el método con que se emitió cada
+# certificado, y el primero sale con `--standalone` (init-ssl.sh): sin esta
+# opción, la renovación intentaría levantar su propio servidor en el puerto
+# 80 —ocupado por Nginx— y fallaría en silencio cada vez, hasta que el
+# certificado caducara. Pasó: lo detectó un `renew --dry-run` el 2026-11-04,
+# a 36 días del vencimiento.
+17 3,15 * * * root cd $APP_DIR && docker compose -f compose.prod.yml run --rm certbot renew --webroot -w /var/www/certbot --quiet && docker compose -f compose.prod.yml exec -T web nginx -s reload
 
 # Respaldo diario de SQLite a las 3:30.
 #

@@ -73,9 +73,10 @@ fi
 # los segundos que dura la validación. No depende de ninguna imagen nuestra,
 # así que el arranque en frío deja de ser un problema.
 #
-# Las RENOVACIONES sí usan webroot a través de Nginx (ver el cron en
-# droplet-setup.sh): para entonces Nginx ya está en pie y no conviene parar
-# el sitio cada 60 días.
+# Las RENOVACIONES usan webroot a través de Nginx, pero solo porque el cron
+# lo pide EXPLÍCITAMENTE (`renew --webroot`, ver droplet-setup.sh). Certbot
+# guarda el método de la emisión en renewal/<dominio>.conf y, sin indicarle
+# otro, renovaría en modo standalone: el puerto 80 ya es de Nginx y fallaría.
 echo "→ Liberando el puerto 80 para la validación…"
 $COMPOSE stop web 2>/dev/null || true
 

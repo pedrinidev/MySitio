@@ -587,7 +587,19 @@ docker compose -f compose.prod.yml --profile certbot run --rm certbot \
 ```
 
 La renovación ya está cubierta: el cron de `droplet-setup.sh` hace
-`certbot renew`, que renueva todos los certificados del volumen.
+`certbot renew --webroot`, que renueva todos los certificados del volumen.
+
+**Comprobarla de vez en cuando** —sobre todo tras emitir un certificado
+nuevo—, sin cambiar nada:
+
+```bash
+cd /srv/mysite && docker compose -f compose.prod.yml --profile certbot run --rm certbot renew --dry-run
+```
+
+Todos tienen que salir en *succeeded*. Un `rateLimited` («Service busy»)
+no es un fallo de configuración: Let's Encrypt pide esperar tras varias
+peticiones seguidas; se repite al cabo de una hora. Ver `qa.md`, hallazgo 25:
+así se descubrió que el certificado principal no se iba a renovar.
 
 **4. Carpeta de ManiType en el droplet.** Desde tu máquina, con el repo de
 ManiType:
