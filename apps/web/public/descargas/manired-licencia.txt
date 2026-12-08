@@ -1,0 +1,37 @@
+﻿ManiRed Analizador de red
+Licencia de uso gratuito
+© 2026 pedrinidev.com · https://pedrinidev.com/es/
+
+1. Uso. Puedes usar ManiRed Analizador de red gratis, en todos los equipos que quieras, en tu casa o en tu trabajo.
+
+2. Copias. Puedes compartir este ZIP tal como lo descargaste, sin cambios y sin cobrar por él. La versión más reciente está en https://pedrinidev.com/es/.
+
+3. No se permite: vender el programa o cobrar por él; publicar o repartir versiones modificadas; quitar o cambiar este aviso.
+
+4. Redes. Úsalo solo en redes propias o con autorización de quien las administra.
+
+5. Sin garantía. El programa se entrega «tal cual», sin garantía de ningún tipo. El autor no responde por daños, pérdidas ni problemas de red que resulten de su uso. Una IP que el programa muestra como libre es una ayuda, no una garantía: antes de asignar una IP fija, confírmalo con quien administra la red.
+
+6. Privacidad. El programa funciona solo en tu PC y no envía información a pedrinidev.com ni a nadie más. Guarda el historial de análisis en %LOCALAPPDATA%\AnalizadorRed.
+
+Si esta versión y la versión en inglés difieren, vale la versión en español.
+
+----------------------------------------------------------------------
+
+ManiRed Analizador de red
+Free-use license
+© 2026 pedrinidev.com · https://pedrinidev.com/en/
+
+1. Use. You may use ManiRed Analizador de red for free, on as many computers as you like, at home or at work.
+
+2. Copies. You may share this ZIP exactly as you downloaded it, unchanged and free of charge. The latest version is at https://pedrinidev.com/en/.
+
+3. Not allowed: selling the program or charging for it; publishing or distributing modified versions; removing or changing this notice.
+
+4. Networks. Use it only on networks you own or are authorized to analyze.
+
+5. No warranty. The program is provided "as is", without warranty of any kind. The author is not liable for any damage, loss or network problem arising from its use. An IP the program shows as free is a hint, not a guarantee: check with the network administrator before assigning a static IP.
+
+6. Privacy. The program runs only on your PC and sends no information to pedrinidev.com or anyone else. It keeps its analysis history in %LOCALAPPDATA%\AnalizadorRed.
+
+If this version and the Spanish version differ, the Spanish version prevails.

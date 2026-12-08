@@ -375,6 +375,30 @@ free -h
 Entrá al admin, escribí, guardá. Django dispara la reconstrucción del sitio
 y en ~2 minutos está publicado. **No hace falta tocar el servidor.**
 
+### Publicar una versión nueva de ManiRed
+
+ManiRed Analizador de red no se carga en el admin: el ZIP vive en el
+repositorio (ADR-024).
+
+1. Reemplazá `apps/web/public/descargas/ManiRed Analizador de red v2.1.zip`
+   por el ZIP nuevo, con el mismo nombre. Si cambia la serie (por ejemplo
+   v2.2), cambiá también `ARCHIVO_ZIP` en `apps/web/src/lib/manired.ts` y
+   quitá el ZIP viejo, o seguirá descargándose desde su enlace.
+2. Si cambió la licencia, copiá el `LICENCIA.txt` del ZIP como
+   `apps/web/public/descargas/manired-licencia.txt`.
+3. Cambiá `VERSION` en `apps/web/src/lib/manired.ts`.
+4. Commit y push a `main`. El build vuelve a calcular el tamaño y el SHA-256
+   desde el archivo; no hay que escribirlos en ningún lado.
+5. Comprobá que lo publicado es lo que subiste:
+
+```bash
+curl -s "https://pedrinidev.com/descargas/ManiRed%20Analizador%20de%20red%20v2.1.zip" | shasum -a 256
+```
+
+Tiene que coincidir con el SHA-256 de la tarjeta y con el del ZIP de tu
+equipo. `shasum` lo da en minúsculas; la tarjeta, en mayúsculas, como
+`Get-FileHash` en Windows.
+
 ### Revertir un despliegue
 
 ```bash

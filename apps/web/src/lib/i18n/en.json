@@ -85,6 +85,18 @@
     "openApart": "Open in a new tab",
     "open": "Open"
   },
+  "manired": {
+    "name": "ManiRed Analizador de red",
+    "meta": "Version {version} · Windows 10 and 11",
+    "description": "Scans a segment of your network and shows which IPs are in use and which are free, so you can assign a static IP without conflicts. It runs on your PC: nothing to install, no data sent.",
+    "download": "Download ZIP",
+    "step1": "Before unzipping: right-click the ZIP → Properties → tick “Unblock”.",
+    "step2": "Unzip it and open “Analizar red.cmd”. The app is in Spanish.",
+    "license": "Free, no warranty",
+    "licenseLink": "Read the license",
+    "networks": "Use it only on networks you own or are authorized to analyze.",
+    "sha": "ZIP SHA-256"
+  },
   "metrics": {
     "title": "The server, live",
     "subtitle": "This site runs on a minimal server. These are its real numbers, right now.",

@@ -1,6 +1,6 @@
 # Módulos y plan de construcción
 
-> Estado: **diseño aprobado** · Última actualización: 2026-09-10
+> Estado: **diseño aprobado** · Última actualización: 2026-12-08
 
 Regla del proyecto: **backend primero, luego frontend**. Ningún módulo se considera terminado hasta
 cumplir la definición de completado (sección 4).
@@ -23,6 +23,7 @@ cumplir la definición de completado (sección 4).
 | **M9** | Islas interactivas | ✅ | 6 islas · carga diferida por `client:visible` |
 | **M10** | Infraestructura de producción | ✅ | Imágenes, Nginx+TLS, 3 workflows, script del droplet |
 | **M11** | Optimización y cierre | ✅ | Sin N+1 · h1 en todas las páginas · 76 pruebas |
+| **M12** | Descarga de ManiRed | ✅ | Ícono en la barra · tarjeta con descarga, licencia y SHA-256 calculado al compilar |
 
 **Pendiente de Pedro** (no es código): crear el droplet, apuntar el DNS,
 configurar el canal de avisos y cargar los secretos en GitHub. Ver `deployment.md`.
@@ -103,6 +104,12 @@ Auditoría Lighthouse · presupuesto de bundle · revisión de accesibilidad (co
 teclado, `aria`) · consultas N+1 · revalidación del consumo real de RAM en el droplet · evaluación de
 FTS5 y Three.js · documentación al día.
 
+### M12 — Descarga de ManiRed
+Ícono de red en la barra, entre ManiType y el idioma, con una tarjeta desplegable: descripción, botón
+de descarga, pasos para abrirla, licencia y SHA-256 (ADR-024) · `lib/manired.ts` calcula el tamaño y
+el hash al compilar y detiene el build si falta el ZIP o la licencia · ZIP y licencia como estáticos
+en `public/descargas/` · textos en `es.json` y `en.json`.
+
 ---
 
 ## 3. Orden de ejecución
@@ -117,6 +124,7 @@ M0
 ```
 
 `M6` no depende de `M1` y puede construirse en cualquier momento. Todo lo demás es secuencial.
+`M12` llegó después del cierre y solo depende de `M7`: no usa la API.
 
 ---
 

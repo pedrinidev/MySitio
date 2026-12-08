@@ -85,6 +85,18 @@
     "openApart": "Abrir aparte",
     "open": "Abrir"
   },
+  "manired": {
+    "name": "ManiRed Analizador de red",
+    "meta": "Versión {version} · Windows 10 y 11",
+    "description": "Analiza un segmento de tu red y te muestra qué IPs están en uso y cuáles libres, para asignar una IP fija sin conflictos. Funciona en tu PC: no instala nada ni envía datos.",
+    "download": "Descargar ZIP",
+    "step1": "Antes de descomprimir: clic derecho en el ZIP → Propiedades → marcá «Desbloquear».",
+    "step2": "Descomprimilo y abrí «Analizar red.cmd».",
+    "license": "Gratis y sin garantía",
+    "licenseLink": "Ver la licencia",
+    "networks": "Usala solo en redes propias o con autorización.",
+    "sha": "SHA-256 del ZIP"
+  },
   "metrics": {
     "title": "El servidor, en vivo",
     "subtitle": "Este sitio corre en un servidor mínimo. Estos son sus números reales, ahora mismo.",

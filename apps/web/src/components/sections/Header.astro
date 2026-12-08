@@ -1,6 +1,7 @@
 ---
 import LogoMark from '../ui/LogoMark.astro';
 import { getGames } from '../../lib/api';
+import { getDescargaManiRed } from '../../lib/manired';
 import { useTranslations, alternateLanguage, ROUTES, localePath } from '../../lib/i18n';
 import type { Language } from '../../lib/types';
 
@@ -45,6 +46,15 @@ const platforms = games
     children: games.filter((game) => game.parent === platform.slug),
   }))
   .filter((group) => group.children.length > 0);
+
+/* ── ManiRed Analizador de red ──────────────────────────────────────
+   Una herramienta para descargar, no un sitio ni un juego: no tiene página
+   propia. Su entrada es solo el ícono de red y, al pulsarlo, se despliega
+   una tarjeta con la descripción y el botón de descarga (ADR-024).
+   El tamaño y el hash salen del ZIP al generar el sitio. */
+const descarga = getDescargaManiRed();
+const manired = t.manired;
+const tamanoKb = Math.round(descarga.bytes / 1024);
 ---
 
 <header class="site-header">
@@ -123,6 +133,99 @@ const platforms = games
             );
           })
         }
+
+        {
+          /* Mismo <details> que la plataforma de arriba, así hereda el cierre
+             con un clic fuera y con Escape. En la barra ancha se ve solo el
+             ícono: el nombre queda para el lector de pantalla y el texto
+             emergente. En el panel estrecho el nombre se ve, porque un
+             ícono suelto en una lista de textos no se entiende.
+
+             Los dos enlaces de la tarjeta llevan `data-astro-prefetch="false"`:
+             con `prefetchAll`, Astro bajaría el ZIP cada vez que la tarjeta
+             entra en pantalla, sin que nadie lo pida. */
+        }
+        <li class="nav-group nav-tool">
+          <details class="nav-details">
+            <summary class="nav-link nav-summary nav-tool-summary" title={manired.name}>
+              <svg class="nav-tool-icon" viewBox="0 0 30 30" aria-hidden="true">
+                <g
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="11" y="3" width="8" height="7" rx="1.5"></rect>
+                  <rect x="2" y="20" width="8" height="7" rx="1.5"></rect>
+                  <rect x="20" y="20" width="8" height="7" rx="1.5"></rect>
+                  <path d="M15 10v5M6 20v-5h18v5"></path>
+                </g>
+              </svg>
+              <span class="nav-tool-label">{manired.name}</span>
+            </summary>
+
+            <div class="tool-card">
+              <div class="tool-head">
+                <svg class="tool-head-icon" viewBox="0 0 30 30" aria-hidden="true">
+                  <g
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="11" y="3" width="8" height="7" rx="1.5"></rect>
+                    <rect x="2" y="20" width="8" height="7" rx="1.5"></rect>
+                    <rect x="20" y="20" width="8" height="7" rx="1.5"></rect>
+                    <path d="M15 10v5M6 20v-5h18v5"></path>
+                  </g>
+                </svg>
+                <div>
+                  <p class="tool-name">{manired.name}</p>
+                  <p class="tool-meta">{manired.meta.replace('{version}', descarga.version)}</p>
+                </div>
+              </div>
+
+              <p class="tool-description">{manired.description}</p>
+
+              <a
+                href={descarga.url}
+                download={descarga.nombreArchivo}
+                class="tool-download"
+                data-astro-prefetch="false"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"></path>
+                </svg>
+                {manired.download} · {tamanoKb} KB
+              </a>
+
+              <ol class="tool-steps">
+                <li>{manired.step1}</li>
+                <li>{manired.step2}</li>
+              </ol>
+
+              <p class="tool-fine">
+                {manired.license} ·
+                <a href={descarga.licenciaUrl} data-astro-prefetch="false">{manired.licenseLink}</a>
+                <br />
+                {manired.networks}
+              </p>
+
+              <p class="tool-hash">
+                <span>{manired.sha}</span>
+                <code>{descarga.sha256}</code>
+              </p>
+            </div>
+          </details>
+        </li>
 
         <li class="nav-contact">
           <a href={localePath(lang, r.contact)} class="nav-link">{t.nav.contact}</a>
@@ -475,6 +578,159 @@ const platforms = games
     }
   }
 
+  /* ── ManiRed: ícono de la barra y su tarjeta ───────────────────────
+     El resumen es un ícono suelto. El relleno le da un área de clic de
+     casi 2 rem y el margen negativo lo devuelve, así la fila no se mueve.
+
+     `vertical-align: middle` porque un SVG no tiene línea base: sin esto
+     el ícono se apoya en la línea base del texto y queda 3 px más alto
+     que «ManiType» (medido). En el panel del teléfono no hace nada: ahí
+     el resumen es un bloque flex. */
+  .nav-tool-summary {
+    padding: 0.3rem;
+    margin: -0.3rem;
+    vertical-align: middle;
+  }
+  /* El subrayado de la barra, a la misma distancia que en los textos y
+     del ancho del ícono, no del área de clic. */
+  .nav-tool-summary::after {
+    bottom: 0;
+    left: 0.3rem;
+    right: 0.3rem;
+  }
+  .nav-details[open] > .nav-tool-summary {
+    color: var(--color-text);
+  }
+  .nav-tool-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  /* En la barra ancha el nombre no se ve, pero es el nombre accesible del
+     control: lo lee el lector de pantalla y coincide con el texto emergente. */
+  .nav-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .tool-card {
+    position: absolute;
+    top: calc(100% + 0.9rem);
+    left: 50%;
+    translate: -50% 0;
+    z-index: 2;
+    width: 21rem;
+    display: grid;
+    gap: 0.8rem;
+    padding: 1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lift);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-details[open] .tool-card {
+      animation: submenu-in 0.22s var(--ease-out-soft);
+    }
+  }
+  .tool-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .tool-head-icon {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0.4rem;
+    border-radius: 0.6rem;
+    color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  .tool-name {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text);
+  }
+  .tool-meta {
+    margin: 0.1rem 0 0;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+  .tool-description {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+  .tool-download {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    background: var(--color-accent-fill);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background 0.2s var(--ease-out-soft);
+  }
+  .tool-download:hover {
+    background: var(--color-accent-fill-hover);
+  }
+  .tool-download svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  .tool-steps {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+  }
+  .tool-fine {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+  .tool-fine a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  /* El hash se selecciona entero con un clic: se copia para compararlo con
+     el de `Get-FileHash`, no se lee. */
+  .tool-hash {
+    margin: 0;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--color-line);
+    font-size: 0.6875rem;
+    color: var(--color-text-muted);
+  }
+  .tool-hash span {
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+  .tool-hash code {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--color-text);
+    word-break: break-all;
+    user-select: all;
+  }
+
   .header-actions {
     display: flex;
     align-items: center;
@@ -713,6 +969,36 @@ const platforms = games
       border-bottom: 0;
       margin-bottom: 0;
       padding-bottom: 0;
+    }
+
+    /* ManiRed en el panel: ícono y nombre juntos a la izquierda, y la
+       tarjeta como acordeón, igual que el submenú de arriba. */
+    .nav-tool-summary {
+      justify-content: flex-start;
+      gap: 0.6rem;
+      padding: 0;
+      margin: 0;
+    }
+    .nav-tool-label {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
+      white-space: normal;
+    }
+    .tool-card {
+      position: static;
+      translate: none;
+      width: auto;
+      margin: 0 0 0.5rem 0.25rem;
+      padding: 0.25rem 0 0.5rem 0.75rem;
+      background: none;
+      border: 0;
+      border-left: 1px solid var(--color-line);
+      border-radius: 0;
+      box-shadow: none;
     }
 
     /* Con JavaScript: plegado tras el botón. */

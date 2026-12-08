@@ -5,6 +5,52 @@ encontró y cómo se corrigió. Mismo formato que `docs/qa.md` de ManiType.
 
 ---
 
+## Revisión del 2026-12-08 — ManiRed en la barra
+
+Alcance: el ícono de ManiRed Analizador de red en la barra y su tarjeta de
+descarga (ADR-024): `Header.astro`, `lib/manired.ts`, la sección `manired` de
+`es.json` y `en.json`, y `public/descargas/`.
+
+### Método
+
+| Pasada | Cómo |
+|---|---|
+| Barreras | `astro check` (0 errores, 0 avisos) y `prettier --check` |
+| Navegador | Chrome sin interfaz por CDP sobre `astro dev` con la API de producción (solo lecturas): 30 comprobaciones a 1280, 900 y 390 px, en español e inglés, tema claro y oscuro |
+| Descarga | El ZIP pedido al servidor: 200, 57 815 bytes y el mismo SHA-256 que publica la tarjeta; la licencia abre |
+| Compilación | `astro build` de producción: 36 páginas |
+| Contraste | Los colores de la tarjeta calculados contra WCAG AA en los dos temas |
+
+### Hallazgos y correcciones
+
+| # | Severidad | Área | Problema | Corrección | Prueba |
+|---|---|---|---|---|---|
+| 26 | Baja | Visual | El ícono quedaba 3 px más alto que «ManiType»: un SVG no tiene línea base y se apoyaba en la del texto. | `vertical-align: middle` en el resumen. En el panel del teléfono no hace nada: ahí el resumen es un bloque flex. | Diferencia entre centros: de 3 px a 1 px; captura |
+
+### Comprobado sin incidencias
+
+- El ícono va entre ManiType y EN, en el HTML y en pantalla. En la barra ancha solo se ve el ícono; su nombre accesible y su texto emergente son «ManiRed Analizador de red».
+- Abre con clic y con Enter; se cierra con un clic fuera y con Escape, que devuelve el foco al ícono. Abrir ManiRed cierra el submenú de ManiType.
+- La tarjeta cabe a 1280 y 900 px sin desborde y sale a la misma altura que el submenú de ManiType. En el teléfono es un acordeón dentro del panel, con fila de 44 px.
+- Tamaño (56 KB), versión y SHA-256 de la tarjeta coinciden con el archivo; se guarda con el nombre completo del producto.
+- Con la tarjeta abierta no se descarga nada: ni el ZIP ni la licencia se precargan.
+- En inglés, mismos datos y el aviso de que la aplicación está en español. Las claves `manired` son las mismas en `es.json` y `en.json`.
+- Consola sin errores.
+- Compilación: las 26 páginas con cabecera llevan la tarjeta. Las otras 10 (la redirección de la raíz, el 404 y los juegos a pantalla completa) no tienen cabecera. `descargas/` sale con el ZIP y la licencia, con el mismo hash.
+- Contraste AA: texto atenuado 5,91:1 (claro) y 8,17:1 (oscuro); enlace 4,88:1 y 6,68:1; botón con texto blanco 4,88:1 y 4,91:1 (6,87:1 y 5,56:1 al pasar el puntero); ícono sobre su fondo 4,28:1 y 5,41:1 (un ícono pide 3:1).
+
+### No cubierto en esta revisión
+
+- WebKit, Firefox y axe; la compilación servida por el Nginx real con su CSP. El cambio no toca cabeceras ni la CSP: un enlace de descarga del mismo origen no lo limita ninguna directiva.
+- La descarga en un Windows real («Desbloquear», el aviso de Windows al abrir lo descargado): queda para las pruebas de ManiRed en Windows.
+
+### Del entorno de prueba, no de producción
+
+- En Chrome reciente, el contenido de un `<details>` cerrado sigue midiendo en `getBoundingClientRect` (vive en `::details-content`, oculto con `content-visibility`). Para saber si se ve: `checkVisibility()`.
+- Las posiciones de un panel se miden con su animación de entrada terminada: a medio camino, el submenú de ManiType sale 5 px más arriba.
+
+---
+
 ## Revisión del 2026-11-03 — reposicionamiento, ManiType y menú
 
 Alcance: todo lo cambiado en la sesión (ADR-017 a ADR-020): textos de

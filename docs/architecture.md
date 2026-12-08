@@ -236,6 +236,7 @@ apps/web/src/
 │   └── index.astro          # redirección estática a /es/
 ├── lib/
 │   ├── api.ts               # cliente tipado, falla ruidosamente
+│   ├── manired.ts           # tamaño y SHA-256 de la descarga de ManiRed, al compilar
 │   ├── i18n/{es,en}.json    # cadenas de interfaz
 │   └── motion/              # presets de GSAP reutilizables
 └── styles/tokens.css        # sistema de diseño
@@ -287,6 +288,25 @@ incrustado (ADR-021, `lib/embed.ts`).
 dentro del marco es el suyo. Las cookies viajan porque los dos dominios son el **mismo sitio**
 (`pedrinidev.com`): `SameSite=Strict` funciona dentro del marco. Con otro dominio, Safari las
 bloquearía.
+
+---
+
+## 8.2 Descargas (ManiRed)
+
+ManiRed Analizador de red se ofrece desde un ícono de la barra, con una tarjeta que lleva la
+descripción y el botón de descarga (ADR-024). No pasa por la API:
+
+```
+apps/web/public/descargas/ ──build──▶ dist/descargas/ ──Nginx──▶ /descargas/…
+  ZIP + manired-licencia.txt          (copia tal cual)           estático, max-age=0
+apps/web/src/lib/manired.ts ──build──▶ tamaño y SHA-256 en la tarjeta (Header.astro)
+```
+
+- El tamaño y el hash se calculan del archivo al compilar; la versión se escribe a mano. Sin el
+  ZIP o sin la licencia, el build falla.
+- Ni el botón ni la licencia se precargan (`data-astro-prefetch="false"`): el sitio precarga todo
+  enlace visible y, sin esto, cada visita bajaría el ZIP.
+- Publicar una versión nueva: `deployment.md` 9.
 
 ---
 

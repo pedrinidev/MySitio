@@ -606,3 +606,62 @@ sigue en 200.
 **Coste aceptado.** El primer despliegue lleva preparación a mano —DNS,
 certificado, `.env`, secretos, hacer público el paquete— y un orden fijo
 (`deployment.md` 11.3 y 11.4). A partir de ahí, solo push.
+
+### ADR-024 · ManiRed se descarga desde un ícono de la barra — 2026-12-08 · **aceptada**
+
+**Contexto.** ManiRed Analizador de red es una herramienta para Windows 10 y
+11 (PowerShell, un ZIP de 56 KB) que muestra qué IP de un segmento están en
+uso y cuáles libres. El propietario quiere ofrecerla en el sitio con un ícono
+de red en la barra, entre ManiType y el selector de idioma, que al pulsarlo
+muestre una descripción y un botón de descarga. Eligió un panel desplegable,
+no una página aparte. No es un juego ni un proyecto con ficha: es un archivo
+para descargar.
+
+**Alternativas descartadas.**
+
+| Opción | Por qué no |
+|---|---|
+| Una página propia | El propietario prefirió el panel: la descripción cabe en una tarjeta y se ahorra un clic |
+| Cargarla en la API como `Project` o `Game` | Ningún modelo tiene archivo descargable: haría falta un campo de subida, una migración y un volumen servido para un único archivo |
+| Servir el ZIP desde Django o `/media/` | Pasaría por un proceso con memoria contada (ADR-001); Nginx sirve un estático sin costo |
+| Escribir a mano el tamaño y el SHA-256 | Basta cambiar el ZIP y olvidar el hash para publicar uno que no coincide, lo contrario de lo que promete |
+
+**Decisión.**
+
+- **Un `<details>` más en la barra**, como el submenú de ManiType (ADR-019):
+  abre sin JavaScript, el teclado y los lectores de pantalla lo entienden, y
+  el guion que ya existía lo cierra al pulsar fuera y con Escape. Pulsar el
+  ícono es pulsar fuera del otro, así que nunca quedan dos abiertos.
+- **En la barra ancha, solo el ícono.** El nombre del producto está oculto a
+  la vista pero es el nombre accesible y el texto emergente. En el panel del
+  teléfono se ven ícono y nombre, y la tarjeta se abre como acordeón.
+- **La tarjeta** dice nombre, versión y sistema; qué hace; el botón
+  «Descargar ZIP · 56 KB»; los dos pasos para abrirla (desbloquear el ZIP y
+  abrir `Analizar red.cmd`); la licencia y el aviso de usarla solo en redes
+  propias; y el SHA-256 del ZIP. Los textos están en `es.json` y `en.json`
+  (sección `manired`); en inglés avisa que la aplicación está en español.
+- **El ZIP es un archivo estático** en `apps/web/public/descargas/`, junto a
+  la licencia (`manired-licencia.txt`). Nginx lo sirve con
+  `max-age=0, must-revalidate`: una versión nueva se ve en la siguiente visita.
+- **Tamaño y SHA-256 salen del propio archivo al compilar** (`lib/manired.ts`).
+  La versión se escribe a mano, porque el nombre del ZIP dice «v2.1» para toda
+  la serie 2.1.x. Si falta el ZIP o la licencia, el build se detiene, igual
+  que cuando la API no responde (`lib/api.ts`).
+- **Sin precarga.** El sitio precarga todo enlace visible (`prefetchAll`); el
+  botón y la licencia llevan `data-astro-prefetch="false"`, o cada visita
+  bajaría el ZIP sin pedirlo.
+- **`download`** con el nombre completo del producto, para que se guarde con él.
+- **Licencia gratuita y sin garantía.** Uso libre; se puede compartir el ZIP
+  sin cambios y gratis; no se puede vender ni publicar modificada. Va dentro
+  del ZIP (`LICENCIA.txt`) y enlazada desde la tarjeta.
+
+**Verificación.** 30 comprobaciones en Chrome sobre el servidor de desarrollo
+y una compilación de producción: las 26 páginas con cabecera llevan la
+tarjeta, y `descargas/` sale con el ZIP y la licencia, con el mismo hash. Ver
+`docs/qa.md`, revisión del 2026-12-08.
+
+**Coste aceptado.** Publicar una versión nueva de ManiRed es un cambio en el
+repositorio y un push, no un registro en el administrador (`deployment.md`
+9). Cada versión suma unos 56 KB al historial de git. El ZIP no está firmado:
+Windows marca lo descargado de internet y puede bloquear el guion o avisar
+antes de abrirlo; por eso la tarjeta explica cómo desbloquearlo.
