@@ -5,6 +5,24 @@ encontró y cómo se corrigió. Mismo formato que `docs/qa.md` de ManiType.
 
 ---
 
+## Publicación del 2026-12-09 — ManiRed 2.1.4
+
+Alcance: el ZIP de `public/descargas/` (misma serie v2.1 y mismo nombre) y `VERSION` en
+`lib/manired.ts`, según [deployment.md](deployment.md#publicar-una-versión-nueva-de-manired). La
+2.1.4 corrige los 9 hallazgos de la revisión de calidad de ManiRed: una sola ventana a la vez, datos
+protegidos si otro programa tiene abierto el archivo, menos esperas en Windows y detalles de mensajes
+(el detalle está en el proyecto de ManiRed). La licencia no cambió.
+
+| Pasada | Resultado |
+|---|---|
+| ZIP | 61 410 bytes, los mismos 3 archivos dentro de «ManiRed Analizador de red/», sin errores (`unzip -t`) |
+| Barreras | `astro check` (0 errores, 0 avisos, 0 sugerencias) y `prettier --check` |
+| Compilación | `astro build` de producción con la API de producción (solo lecturas): 36 páginas. Las 26 con cabecera dicen «Versión 2.1.4», 60 KB y el SHA-256 `EFD27F4254605D432C7B9FAD6DF9632ECB7730FA75C1968155234C768102607C`, el mismo del ZIP de `dist/descargas/`, en español e inglés. Ninguna página conserva la versión o el hash anteriores |
+
+Después del despliegue se comprueba el ZIP publicado con `shasum`, como indica `deployment.md`.
+
+---
+
 ## Revisión del 2026-12-08 — ManiRed en la barra
 
 Alcance: el ícono de ManiRed Analizador de red en la barra y su tarjeta de
@@ -39,9 +57,16 @@ descarga (ADR-024): `Header.astro`, `lib/manired.ts`, la sección `manired` de
 - Compilación: las 26 páginas con cabecera llevan la tarjeta. Las otras 10 (la redirección de la raíz, el 404 y los juegos a pantalla completa) no tienen cabecera. `descargas/` sale con el ZIP y la licencia, con el mismo hash.
 - Contraste AA: texto atenuado 5,91:1 (claro) y 8,17:1 (oscuro); enlace 4,88:1 y 6,68:1; botón con texto blanco 4,88:1 y 4,91:1 (6,87:1 y 5,56:1 al pasar el puntero); ícono sobre su fondo 4,28:1 y 5,41:1 (un ícono pide 3:1).
 
+### Después del despliegue
+
+Publicado el mismo día (`deploy.yml`, todos los trabajos en verde, 4,5 min). Las mismas 30
+comprobaciones en Chrome contra https://pedrinidev.com, con el Nginx y la CSP de producción: todas
+pasan. El ZIP sale como `application/zip`, 57 815 bytes, `max-age=0, must-revalidate` y el mismo
+SHA-256; la licencia, como `text/plain` sin juego de caracteres, se lee bien porque empieza con BOM.
+
 ### No cubierto en esta revisión
 
-- WebKit, Firefox y axe; la compilación servida por el Nginx real con su CSP. El cambio no toca cabeceras ni la CSP: un enlace de descarga del mismo origen no lo limita ninguna directiva.
+- WebKit, Firefox y axe.
 - La descarga en un Windows real («Desbloquear», el aviso de Windows al abrir lo descargado): queda para las pruebas de ManiRed en Windows.
 
 ### Del entorno de prueba, no de producción

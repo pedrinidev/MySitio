@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const VERSION = '2.1.3';
+const VERSION = '2.1.4';
 const ARCHIVO_ZIP = 'ManiRed Analizador de red v2.1.zip';
 const ARCHIVO_LICENCIA = 'manired-licencia.txt';
 
